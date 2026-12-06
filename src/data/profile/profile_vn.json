@@ -7431,5 +7431,56 @@
       "promotion_record": "",
       "paradox": ""
     }
+  },
+  "char_4152_morphs": {
+    "vn": {
+      "trans": "",
+      "recuit": "",
+      "token": "",
+      "basic_info": "【Mật danh】Morpheus\n【Giới tính】Nữ\n【Kinh nghiệm chiến đấu】Không có\n【Nơi sinh】Victoria\n【Ngày sinh】4 tháng 4\n【Chủng tộc】Perro\n【Chiều cao】149cm\n【Tình trạng nhiễm bệnh】\nCác tinh thể Originium phân bố trên bề mặt cơ thể; xác nhận nhiễm bệnh theo các báo cáo xét nghiệm y tế.",
+      "physical_exam": "【Thể lực】Yếu\n【Cơ động】Bình thường\n【Sức bền】Yếu\n【Chiến thuật】Tiêu chuẩn\n【Kỹ năng chiến đấu】Tiêu chuẩn\n【Khả năng thích ứng Originium Arts】Xuất sắc",
+      "profile": "",
+      "clinical_analysis": "Kết quả chẩn đoán hình ảnh cho thấy đường nét các cơ quan nội tạng của Cán viên không hiển thị rõ ràng, đồng thời ghi nhận hình ảnh bất thường. Xét nghiệm hạt Originium trong hệ tuần hoàn cũng cho thấy dấu hiệu nhiễm Oripathy. Căn cứ vào các kết quả trên, có thể xác nhận Cán viên đã nhiễm Oripathy.\n\n【Tỷ lệ dung hợp tế bào cơ thể với Originium】7%\n干员莫菲丝体表有源石结晶分布，但未见扩散征兆。\n\n【Mật độ tinh thể Originium trong máu】0.18u/L\n干员莫菲丝的血液源石结晶密度未见上升趋势，整体感染情况尚在可控范围内。\n\n根据我们所找到的有关干员莫菲丝幼年时期的资料，她很可能是一名先天性矿石病患者，因此如今其各项指标呈现出的数值可以说已是病情控制得极为理想的结果了。\n干员莫菲丝对她本人接受的具体治疗方案似乎并不知情，只透露自己会定期服用梦城堡前任主人调制的一种特殊蜜膏。\n“味道还行，甜丝丝的，就是有点干巴。”她如是评价道。\n\n得想个办法弄到那东西的配方——这不是在开玩笑，明白吗？我不管你们要用偷的骗的还是抢的，总之必须把它弄到手！\n——医疗部匿名干员",
+      "file_1": "",
+      "file_2": "",
+      "file_3": "",
+      "file_4": "",
+      "promotion_record": "",
+      "paradox": ""
+    }
+  },
+  "char_4240_roland": {
+    "vn": {
+      "trans": "",
+      "recuit": "",
+      "token": "",
+      "basic_info": "【Mật danh】Roland\n【Giới tính】Nam\n【Kinh nghiệm chiến đấu】Không có\n【Nơi sinh】Victoria\n【Ngày sinh】1 tháng 4\n【Chủng tộc】Cautus\n【Chiều cao】174cm\n【Tình trạng nhiễm bệnh】\nXác nhận không nhiễm bệnh theo các báo cáo xét nghiệm y tế.",
+      "physical_exam": "【Thể lực】Bình thường\n【Cơ động】Tiêu chuẩn\n【Sức bền】Bình thường\n【Chiến thuật】Tiêu chuẩn\n【Kỹ năng chiến đấu】Tiêu chuẩn\n【Khả năng thích ứng Originium Arts】Tiêu chuẩn",
+      "profile": "",
+      "clinical_analysis": "Kết quả chẩn đoán hình ảnh cho thấy đường nét các cơ quan nội tạng của Cán viên hiển thị rõ ràng, đồng thời không ghi nhận hình ảnh bất thường. Xét nghiệm hạt Originium trong hệ tuần hoàn cũng không có dấu hiệu nhiễm Oripathy. Căn cứ vào các kết quả trên, có thể xác nhận Cán viên không nhiễm Oripathy.\n\n【Tỷ lệ dung hợp tế bào cơ thể với Originium】0%\n干员罗兰没有被源石感染的迹象。\n\n【Mật độ tinh thể Originium trong máu】0.14u/L\n干员罗兰保持着十分良好的生活作息习惯，也十分注重对包括矿石病在内的各类疾病的预防与防护。\n\n很好，继续保持！真希望那些不听医嘱的大小混球能向他学学。\n——医疗部匿名干员",
+      "file_1": "",
+      "file_2": "",
+      "file_3": "",
+      "file_4": "",
+      "promotion_record": "",
+      "paradox": ""
+    }
+  },
+  "char_4241_renatu": {
+    "vn": {
+      "trans": "",
+      "recuit": "",
+      "token": "",
+      "basic_info": "【Mật danh】Renature\n【Giới tính】Nữ\n【THời gian thất nghiệp】4 năm\n【Nơi sinh】Victoria\n【Ngày sinh】25 tháng 2\n【Chủng tộc】Sarkaz\n【Chiều cao】174cm\n【Tình trạng nhiễm bệnh】\nCác tinh thể Originium phân bố trên bề mặt cơ thể; xác nhận nhiễm bệnh theo các báo cáo xét nghiệm y tế.",
+      "physical_exam": "【Thể lực】Bình thường\n【Cơ động】Tiêu chuẩn\n【Sức bền】Tiêu chuẩn\n【Chiến thuật】Bình thường\n【Kỹ năng chiến đấu】Bình thường\n【Khả năng thích ứng Originium Arts】Tiêu chuẩn",
+      "profile": "",
+      "clinical_analysis": "Kết quả chẩn đoán hình ảnh cho thấy đường nét các cơ quan nội tạng của Cán viên không hiển thị rõ ràng, đồng thời ghi nhận hình ảnh bất thường. Xét nghiệm hạt Originium trong hệ tuần hoàn cũng cho thấy dấu hiệu nhiễm Oripathy. Căn cứ vào các kết quả trên, có thể xác nhận Cán viên đã nhiễm Oripathy.\n\n【Tỷ lệ dung hợp tế bào cơ thể với Originium】7%\n干员初旬体表有源石结晶分布，且有扩散趋势，应着重关注。\n\n【Mật độ tinh thể Originium trong máu】0.28u/L\n干员初旬自述于伦蒂尼姆战争期间被卷入战火而意外感染。在进一步检查后，我们发现导致其感染的创口，其形状比起萨卡兹军常用武器所致的，更接近维多利亚军制式小型源石炸弹爆炸后的破片所造成的，但干员初旬并不愿深入谈及此事。\n“哎呀，那时候都乱成一团了，哪里分得清谁是谁呢？”",
+      "file_1": "",
+      "file_2": "",
+      "file_3": "",
+      "file_4": "",
+      "promotion_record": "",
+      "paradox": ""
+    }
   }
 }
