@@ -476,7 +476,7 @@
     "description": "Khi Operator này được phân công vào Power Plant, cứ mỗi <@cc.vup>10</> giới hạn tối đa Drone trong Căn cứ, tốc độ hồi Drone <@cc.vup>+1%</> (tối đa <@cc.vup>+25%</>)."
   },
   "power_rec_spd[0010]": {
-    "Name": "Kỹ thuật Kê điện",
+    "Name": "Cục… Cục điện",
     "description": "Khi Operator này được phân công vào Power Plant, tốc độ hồi Drone <@cc.vup>+10%</>."
   },
   "power_count[000]": {
