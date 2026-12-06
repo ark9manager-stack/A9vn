@@ -2343,5 +2343,20 @@
     "idweb": 440,
     "name": "塔露拉",
     "name_vn": "Talulah"
+  },
+  "char_4241_renatu": {
+    "idweb": 441,
+    "name": "初旬",
+    "name_vn": "Renature"
+  },
+  "char_4240_roland": {
+    "idweb": 442,
+    "name": "罗兰",
+    "name_vn": "Roland"
+  },
+  "char_4152_morphs": {
+    "idweb": 443,
+    "name": "莫菲丝",
+    "name_vn": "Morpheus"
   }
 }
