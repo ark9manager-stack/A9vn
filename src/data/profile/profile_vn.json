@@ -865,7 +865,6 @@
   },
   "char_121_lava": {
     "vn": {
-      "trans": "",
       "recuit": "",
       "token": "",
       "basic_info": "【Mật danh】Lava\n【Giới tính】Nữ\n【Kinh nghiệm chiến đấu】Nửa năm\n【Nơi sinh】Victoria\n【Ngày sinh】22 tháng 6\n【Chủng tộc】Sarkaz\n【Chiều cao】154cm\n【Tình trạng nhiễm bệnh】\nXác nhận nhiễm bệnh theo các báo cáo xét nghiệm y tế.",
@@ -882,7 +881,6 @@
   },
   "char_122_beagle": {
     "vn": {
-      "trans": "",
       "recuit": "",
       "token": "",
       "basic_info": "【Mật danh】Beagle\n【Giới tính】Nữ\n【Kinh nghiệm chiến đấu】1 năm\n【Nơi sinh】Bolívar\n【Ngày sinh】2 tháng 3\n【Chủng tộc】Perro\n【Chiều cao】154cm\n【Tình trạng nhiễm bệnh】\nXác nhận nhiễm bệnh theo các báo cáo xét nghiệm y tế.",
@@ -899,24 +897,21 @@
   },
   "char_123_fang": {
     "vn": {
-      "trans": "",
-      "recuit": "",
-      "token": "",
+      "recuit": "Cô ấy chạy nhanh thật đấy.\nFang, Cán viên Tiên phong của Rhodes Island, sẽ mang lại lợi thế đáng kể cho cả đội trên chiến trường.",
+      "token": "Một đôi giày chạy bộ vừa in cỡ chân bạn. Người tặng hẳn đã phải bỏ ra không ít công sức để rủ bạn cùng đi tập thể dục buổi sáng.",
       "basic_info": "【Mật danh】Fang\n【Giới tính】Nữ\n【Kinh nghiệm chiến đấu】1 năm\n【Nơi sinh】Kazimierz\n【Ngày sinh】2 tháng 12\n【Chủng tộc】Kuranta\n【Chiều cao】158cm\n【Tình trạng nhiễm bệnh】\nXác nhận nhiễm bệnh theo các báo cáo xét nghiệm y tế.",
       "physical_exam": "【Thể lực】Tiêu chuẩn\n【Cơ động】Xuất sắc\n【Sức bền】Tiêu chuẩn\n【Chiến thuật】Tiêu chuẩn\n【Kỹ năng chiến đấu】Tiêu chuẩn\n【Khả năng thích ứng Originium Arts】Tiêu chuẩn",
-      "profile": "",
+      "profile": "Đội trưởng của Reserve Op Team A1, từng có thời gian thực tập tại đội cảnh vệ. Nhờ sở hữu năng lực chiến đấu nổi bật, cô đã nhanh chóng thích nghi với công việc hiện tại sau khi gia nhập Rhodes Island. Cô cùng hai người đồng đội cũ là Beagle và Kroos gia nhập vào Reserve Op Team, và hiện vẫn nỗ lực từng ngày để trở thành một Cán viên vững vàng, đủ sức tự mình gánh vác.",
       "clinical_analysis": "Kết quả chẩn đoán hình ảnh cho thấy đường nét các cơ quan nội tạng của Cán viên không hiển thị rõ ràng, đồng thời ghi nhận hình ảnh bất thường. Xét nghiệm hạt Originium trong hệ tuần hoàn cũng cho thấy dấu hiệu nhiễm Oripathy. Căn cứ vào các kết quả trên, có thể xác nhận Cán viên đã nhiễm Oripathy.\n\n【Tỷ lệ dung hợp tế bào cơ thể với Originium】7.4%\nHiện chưa ghi nhận dấu hiệu Oripathy trên bề mặt cơ thể.\n\n【Mật độ tinh thể Originium trong máu】0.2 u/L\nMức độ nhiễm còn nhẹ và hiện chưa gây ảnh hưởng đáng kể đến cơ thể.",
-      "file_1": "",
-      "file_2": "",
-      "file_3": "",
-      "file_4": "",
-      "promotion_record": "",
-      "paradox": ""
+      "file_1": "Trong chiến đấu, Fang tận dụng triệt để sức chạy của người Kuranta để chiếm lĩnh địa hình có lợi và giành thế chủ động. Để không làm giảm độ cơ động mà vẫn giữ được khả năng cầm chân kẻ địch, cô chọn một cây đoản thương gọn nhẹ làm vũ khí, nhờ đó có thể tác chiến linh hoạt trên mọi loại địa hình. Cậu ấy đúng kiểu nóng vội luôn, người ta nói chưa hết câu thì cậu ta đã chạy như ngựa rồi. ————Kroos",
+      "file_2": "Các đô thị vùng ven của Columbia là nơi quy tụ dân nhập cư từ khắp các quốc gia. Fang, Kroos và Beagle xuất thân từ những vùng đất khác nhau nhưng lại tình cờ gặp gỡ tại đây. Cùng chung một mục tiêu, cả ba gia nhập đội cảnh vệ khu đô thị và trải qua những đợt huấn luyện đầu tiên. Một Fang nóng vội và không giỏi đùa cợt, một Beagle dịu dàng và hòa nhã; cùng một Kroos phóng khoáng và tùy hứng — tính cách cả ba rõ ràng khác nhau một trời một vực, vậy mà kỳ lạ thay lại trở thành chỗ dựa tinh thần cho nhau.",
+      "file_3": "Ngay trước ngày nhập ngũ chính thức, một Thiên tai địa chất bất ngờ ập xuống các đô thị vùng ven của Columbia. Vì cố gắng hỗ trợ để nhiều thường dân được sơ tán an toàn, nên cả ba không kịp rút khỏi vùng phát tán Originium và chẳng may đều nhiễm Oripathy. Khi Fang rơi vào hoang mang, đau buồn vì bị xa lánh và đối xử bất công, chính Kroos đã tìm ra hướng đi mới cho cả ba và đưa cả nhóm đến với Rhodes Island.",
+      "file_4": "Sau khi đến Rhodes Island, nhóm ba người của Fang được xếp chung đội với Hibiscus và Lava dưới sự huấn luyện của Dobermann. Do chương trình huấn luyện của Dobermann quá đỗi khắc nghiệt, Kroos và Lava lúc nào cũng tìm cách bày trò lươn lẹo, hễ có cơ hội là trốn tập ngay, khiến Fang dù là đội trưởng cũng đành bó tay. Hiện tại, cô đang cố gắng tập sao cho mình trông uy nghiêm và cứng rắn hơn, với mục tiêu trở thành một người nghiêm khắc như huấn luyện viên Dobermann. Cơ mà nhìn bộ dạng cười tít mắt của Fang mỗi lúc ăn món trái cây khoái khẩu, chặng đường ấy xem ra vẫn còn xa lắm.",
+      "paradox": "Phối hợp ăn ý\n\nThường xuyên đảm nhận vai trò đội trưởng của nhóm, Fang rất giỏi phối hợp cùng đồng đội để mở ra các đợt tấn công lẫn tổ chức phòng thủ bằng những chiến thuật đầy bất ngờ. Trước những kẻ địch chạy nhanh và khó cầm chân, chiến thuật cản bước nhiều lần tỏ ra hiệu quả hơn cả. Đồng thời, tuyệt đối không được lơi lỏng tuyến phòng ngự tại các chốt trọng yếu. Chiến trường thì phức tạp, kẻ địch thì lắm mưu nhiều kế, nhưng…… đứng trước những thử thách ấy, Fang vẫn quyết tâm vượt qua tất cả.\n<@lv.rem>DP không tự động hồi phục trong chiến dịch này</>"
     }
   },
   "char_124_kroos": {
     "vn": {
-      "trans": "",
       "recuit": "",
       "token": "",
       "basic_info": "【Mật danh】Kroos\n【Giới tính】Nữ\n【Kinh nghiệm chiến đấu】1 năm\n【Nơi sinh】Rim Billiton\n【Ngày sinh】22 tháng 11\n【Chủng tộc】Cautus\n【Chiều cao】154cm\n【Tình trạng nhiễm bệnh】\nXác nhận nhiễm bệnh theo các báo cáo xét nghiệm y tế.",
@@ -7471,7 +7466,7 @@
       "trans": "",
       "recuit": "",
       "token": "",
-      "basic_info": "【Mật danh】Renature\n【Giới tính】Nữ\n【Thời gian thất nghiệp】4 năm\n【Nơi sinh】Victoria\n【Ngày sinh】25 tháng 2\n【Chủng tộc】Sarkaz\n【Chiều cao】174cm\n【Tình trạng nhiễm bệnh】\nCác tinh thể Originium phân bố trên bề mặt cơ thể; xác nhận nhiễm bệnh theo các báo cáo xét nghiệm y tế.",
+      "basic_info": "【Mật danh】Renature\n【Giới tính】Nữ\n【Khoảng trống nghề nghiệp】4 năm\n【Nơi sinh】Victoria\n【Ngày sinh】25 tháng 2\n【Chủng tộc】Sarkaz\n【Chiều cao】174cm\n【Tình trạng nhiễm bệnh】\nCác tinh thể Originium phân bố trên bề mặt cơ thể; xác nhận nhiễm bệnh theo các báo cáo xét nghiệm y tế.",
       "physical_exam": "【Thể lực】Bình thường\n【Cơ động】Tiêu chuẩn\n【Sức bền】Tiêu chuẩn\n【Chiến thuật】Bình thường\n【Kỹ năng chiến đấu】Bình thường\n【Khả năng thích ứng Originium Arts】Tiêu chuẩn",
       "profile": "",
       "clinical_analysis": "Kết quả chẩn đoán hình ảnh cho thấy đường nét các cơ quan nội tạng của Cán viên không hiển thị rõ ràng, đồng thời ghi nhận hình ảnh bất thường. Xét nghiệm hạt Originium trong hệ tuần hoàn cũng cho thấy dấu hiệu nhiễm Oripathy. Căn cứ vào các kết quả trên, có thể xác nhận Cán viên đã nhiễm Oripathy.\n\n【Tỷ lệ dung hợp tế bào cơ thể với Originium】7%\n干员初旬体表有源石结晶分布，且有扩散趋势，应着重关注。\n\n【Mật độ tinh thể Originium trong máu】0.28u/L\n干员初旬自述于伦蒂尼姆战争期间被卷入战火而意外感染。在进一步检查后，我们发现导致其感染的创口，其形状比起萨卡兹军常用武器所致的，更接近维多利亚军制式小型源石炸弹爆炸后的破片所造成的，但干员初旬并不愿深入谈及此事。\n“哎呀，那时候都乱成一团了，哪里分得清谁是谁呢？”",

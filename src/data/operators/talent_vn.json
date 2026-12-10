@@ -239,9 +239,9 @@
     "Talent2": "Sau khi triển khai, triệu hồi 1 'Hồn ảnh tái thế' trong phạm vi tấn công; Nhận hiệu ứng <$ba.camou>Ngụy trang</> khi bản thân đứng kế 'Hồn ảnh tái thế'."
   },
   "char_1036_fang2": {
-    "TitleTalent1": "Nước đi linh hoạt",
-    "Talent1": "DP ban đầu -2; Sau khi rút lui, Operator tiếp theo -1 DP.",
-    "Talent1_2": "DP ban đầu -3; Sau khi rút lui, Operator tiếp theo -1 DP."
+    "TitleTalent1": "Xuất kích gọn nhẹ",
+    "Talent1": "DP khởi đầu -2; Sau khi rút lui, Operator triển khai tiếp theo -1 DP.",
+    "Talent1_2": "DP khởi đầu -3; Sau khi rút lui, Operator triển khai tiếp theo -1 DP."
   },
   "char_1038_whitw2": {
     "TitleTalent1": "Sói đầu đàn",
@@ -449,7 +449,7 @@
     "Talent1_lv55": "DEF +10%"
   },
   "char_123_fang": {
-    "TitleTalent1": "Linh hoạt",
+    "TitleTalent1": "Gọn nhẹ",
     "Talent1": "-1 DP"
   },
   "char_124_kroos": {
@@ -1231,7 +1231,7 @@
     "Talent1_lv55_p4": "HP tối đa +8%<@ba.talpu>(+2%)</>, ATK +8%<@ba.talpu>(+2%)</>."
   },
   "char_282_catap": {
-    "TitleTalent1": "Linh hoạt",
+    "TitleTalent1": "Gọn nhẹ",
     "Talent1": "-1 DP"
   },
   "char_283_midn": {
