@@ -903,7 +903,7 @@
       "physical_exam": "【Thể lực】Tiêu chuẩn\n【Cơ động】Xuất sắc\n【Sức bền】Tiêu chuẩn\n【Chiến thuật】Tiêu chuẩn\n【Kỹ năng chiến đấu】Tiêu chuẩn\n【Khả năng thích ứng Originium Arts】Tiêu chuẩn",
       "profile": "Đội trưởng của Reserve Op Team A1, từng có thời gian thực tập tại đội cảnh vệ. Nhờ sở hữu năng lực chiến đấu nổi bật, cô đã nhanh chóng thích nghi với công việc hiện tại sau khi gia nhập Rhodes Island. Cô cùng hai người đồng đội cũ là Beagle và Kroos gia nhập vào Reserve Op Team, và hiện vẫn nỗ lực từng ngày để trở thành một Cán viên vững vàng, đủ sức tự mình gánh vác.",
       "clinical_analysis": "Kết quả chẩn đoán hình ảnh cho thấy đường nét các cơ quan nội tạng của Cán viên không hiển thị rõ ràng, đồng thời ghi nhận hình ảnh bất thường. Xét nghiệm hạt Originium trong hệ tuần hoàn cũng cho thấy dấu hiệu nhiễm Oripathy. Căn cứ vào các kết quả trên, có thể xác nhận Cán viên đã nhiễm Oripathy.\n\n【Tỷ lệ dung hợp tế bào cơ thể với Originium】7.4%\nHiện chưa ghi nhận dấu hiệu Oripathy trên bề mặt cơ thể.\n\n【Mật độ tinh thể Originium trong máu】0.2 u/L\nMức độ nhiễm còn nhẹ và hiện chưa gây ảnh hưởng đáng kể đến cơ thể.",
-      "file_1": "Trong chiến đấu, Fang tận dụng triệt để sức chạy của người Kuranta để chiếm lĩnh địa hình có lợi và giành thế chủ động. Để không làm giảm độ cơ động mà vẫn giữ được khả năng cầm chân kẻ địch, cô chọn một cây đoản thương gọn nhẹ làm vũ khí, nhờ đó có thể tác chiến linh hoạt trên mọi loại địa hình. Cậu ấy đúng kiểu nóng vội luôn, người ta nói chưa hết câu thì cậu ta đã chạy như ngựa rồi. ————Kroos",
+      "file_1": "Trong chiến đấu, Fang tận dụng triệt để sức chạy của người Kuranta để chiếm lĩnh địa hình có lợi và giành thế chủ động. Để không làm giảm độ cơ động mà vẫn giữ được khả năng cầm chân kẻ địch, cô chọn một cây đoản thương gọn nhẹ làm vũ khí, nhờ đó có thể tác chiến linh hoạt trên mọi loại địa hình. Cậu ấy đúng kiểu nóng vội luôn, người ta nói chưa hết câu thì cậu ta đã phi như ngựa rồi. ————Kroos",
       "file_2": "Các đô thị vùng ven của Columbia là nơi quy tụ dân nhập cư từ khắp các quốc gia. Fang, Kroos và Beagle xuất thân từ những vùng đất khác nhau nhưng lại tình cờ gặp gỡ tại đây. Cùng chung một mục tiêu, cả ba gia nhập đội cảnh vệ khu đô thị và trải qua những đợt huấn luyện đầu tiên. Một Fang nóng vội và không giỏi đùa cợt, một Beagle dịu dàng và hòa nhã; cùng một Kroos phóng khoáng và tùy hứng — tính cách cả ba rõ ràng khác nhau một trời một vực, vậy mà kỳ lạ thay lại trở thành chỗ dựa tinh thần cho nhau.",
       "file_3": "Ngay trước ngày nhập ngũ chính thức, một Thiên tai địa chất bất ngờ ập xuống các đô thị vùng ven của Columbia. Vì cố gắng hỗ trợ để nhiều thường dân được sơ tán an toàn, nên cả ba không kịp rút khỏi vùng phát tán Originium và chẳng may đều nhiễm Oripathy. Khi Fang rơi vào hoang mang, đau buồn vì bị xa lánh và đối xử bất công, chính Kroos đã tìm ra hướng đi mới cho cả ba và đưa cả nhóm đến với Rhodes Island.",
       "file_4": "Sau khi đến Rhodes Island, nhóm ba người của Fang được xếp chung đội với Hibiscus và Lava dưới sự huấn luyện của Dobermann. Do chương trình huấn luyện của Dobermann quá đỗi khắc nghiệt, Kroos và Lava lúc nào cũng tìm cách bày trò lươn lẹo, hễ có cơ hội là trốn tập ngay, khiến Fang dù là đội trưởng cũng đành bó tay. Hiện tại, cô đang cố gắng tập sao cho mình trông uy nghiêm và cứng rắn hơn, với mục tiêu trở thành một người nghiêm khắc như huấn luyện viên Dobermann. Cơ mà nhìn bộ dạng cười tít mắt của Fang mỗi lúc ăn món trái cây khoái khẩu, chặng đường ấy xem ra vẫn còn xa lắm.",
@@ -2254,7 +2254,6 @@
   },
   "char_236_rope": {
     "vn": {
-      "trans": "",
       "recuit": "",
       "token": "",
       "basic_info": "【Mật danh】Rope\n【Giới tính】Nữ\n【Kinh nghiệm chiến đấu】2 năm\n【Nơi sinh】Rim Billiton\n【Ngày sinh】4 tháng 4\n【Chủng tộc】Cautus\n【Chiều cao】155cm\n【Tình trạng nhiễm bệnh】\nXác nhận nhiễm bệnh theo các báo cáo xét nghiệm y tế.",
@@ -2271,13 +2270,12 @@
   },
   "char_237_gravel": {
     "vn": {
-      "trans": "",
       "recuit": "",
       "token": "",
       "basic_info": "【Mật danh】Gravel\n【Giới tính】Nữ\n【Kinh nghiệm chiến đấu】4 năm\n【Nơi sinh】Kazimierz\n【Ngày sinh】20 tháng 1\n【Chủng tộc】Zalak\n【Chiều cao】156cm\n【Tình trạng nhiễm bệnh】\nKhông ghi nhận tinh thể Originium phân bố trên bề mặt cơ thể; xác nhận không nhiễm bệnh theo báo cáo xét nghiệm y tế.",
       "physical_exam": "【Thể lực】Tiêu chuẩn\n【Cơ động】Tiêu chuẩn\n【Sức bền】Tiêu chuẩn\n【Chiến thuật】Tiêu chuẩn\n【Kỹ năng chiến đấu】Xuất sắc\n【Khả năng thích ứng Originium Arts】Bình thường",
       "profile": "",
-      "clinical_analysis": "Kết quả chẩn đoán hình ảnh cho thấy đường nét các cơ quan nội tạng của Cán viên hiển thị rõ ràng, đồng thời không ghi nhận hình ảnh bất thường. Xét nghiệm hạt Originium trong hệ tuần hoàn cũng không có dấu hiệu nhiễm Oripathy. Căn cứ vào các kết quả trên, có thể xác nhận Cán viên không nhiễm Oripathy.\n\n【Tỷ lệ dung hợp tế bào cơ thể với Originium】0%\n干员砾没有被源石感染的迹象。\n\n【Mật độ tinh thể Originium trong máu】0.12u/L\n干员砾甚少接触源石。",
+      "clinical_analysis": "Kết quả chẩn đoán hình ảnh cho thấy đường nét các cơ quan nội tạng của Cán viên hiển thị rõ ràng, đồng thời không ghi nhận hình ảnh bất thường. Xét nghiệm hạt Originium trong hệ tuần hoàn cũng không có dấu hiệu nhiễm Oripathy. Căn cứ vào các kết quả trên, có thể xác nhận Cán viên không nhiễm Oripathy.\n\n【Tỷ lệ dung hợp tế bào cơ thể với Originium】0%\nCán viên Gravel không có dấu hiệu nhiễm Oripathy.\n\n【Mật độ tinh thể Originium trong máu】0.12u/L\nCán viên Gravel rất ít khi tiếp xúc với Originium.",
       "file_1": "",
       "file_2": "",
       "file_3": "",
@@ -2288,24 +2286,20 @@
   },
   "char_240_wyvern": {
     "vn": {
-      "trans": "",
-      "recuit": "",
-      "token": "",
+      "recuit": "Khi chạm trán sinh vật hoang dã, xin đừng giao cho cô ấy xử lý.\nVanilla, Cán viên Tiên phong của Blacksteel, sẽ dùng kỹ năng chuyên môn để mở đường cho cả đội trên chiến trường.",
+      "token": "Một tấm bản đồ phân bố động vật hoang dã ở thảo nguyên biên giới Vouivre. Từng điểm đánh dấu trên bản đồ đang dần biến mất giữa tiếng gầm rú của các thành phố di động.",
       "basic_info": "【Mật danh】Vanilla\n【Giới tính】Nữ\n【Kinh nghiệm chiến đấu】1 năm\n【Nơi sinh】Vouivre\n【Ngày sinh】16 tháng 2\n【Chủng tộc】Vouivre\n【Chiều cao】172cm\n【Tình trạng nhiễm bệnh】\nXác nhận không nhiễm bệnh theo các báo cáo xét nghiệm y tế.",
       "physical_exam": "【Thể lực】Tiêu chuẩn\n【Cơ động】Tiêu chuẩn\n【Sức bền】Xuất sắc\n【Chiến thuật】Bình thường\n【Kỹ năng chiến đấu】Tiêu chuẩn\n【Khả năng thích ứng Originium Arts】Bình thường",
-      "profile": "",
-      "clinical_analysis": "Kết quả chẩn đoán hình ảnh cho thấy đường nét các cơ quan nội tạng của Cán viên hiển thị rõ ràng, đồng thời không ghi nhận hình ảnh bất thường. Xét nghiệm hạt Originium trong hệ tuần hoàn cũng không có dấu hiệu nhiễm Oripathy. Căn cứ vào các kết quả trên, có thể xác nhận Cán viên không nhiễm Oripathy.\n\n【Tỷ lệ dung hợp tế bào cơ thể với Originium】0%\n干员香草没有被源石感染的迹象。\n\n【Mật độ tinh thể Originium trong máu】0.12u/L\n干员香草甚少接触源石。",
-      "file_1": "",
-      "file_2": "",
-      "file_3": "",
-      "file_4": "",
-      "promotion_record": "",
-      "paradox": ""
+      "profile": "Học viên của Blacksteel sang Rhodes Island thực tập theo chương trình trao đổi giữa hai bên. Nhờ tận dụng khả năng chịu đòn vượt trội của chủng tộc, cô luôn hoàn thành xuất sắc vai trò của một Cán viên Tiên phong.",
+      "clinical_analysis": "Kết quả chẩn đoán hình ảnh cho thấy đường nét các cơ quan nội tạng của Cán viên hiển thị rõ ràng, đồng thời không ghi nhận hình ảnh bất thường. Xét nghiệm hạt Originium trong hệ tuần hoàn cũng không có dấu hiệu nhiễm Oripathy. Căn cứ vào các kết quả trên, có thể xác nhận Cán viên không nhiễm Oripathy.\n\n【Tỷ lệ dung hợp tế bào cơ thể với Originium】0%\nCán viên Vanilla không có dấu hiệu nhiễm Oripathy.\n\n【Mật độ tinh thể Originium trong máu】0.12u/L\nCán viên Vanilla rất ít khi tiếp xúc với Originium.",
+      "file_1": "Một Cán viên có phần non nớt được Blacksteel Worldwide cử đến.\nDù mới gia nhập Blacksteel chưa bao lâu, cô đã được đặc cách chọn vào nhóm Cán viên được phái đến Rhodes Island nhờ thái độ chăm chỉ và nghiêm túc.\nTuy cao hơn cả Liskarm lẫn Franka khá nhiều, nhưng người ta vẫn thường bắt gặp cảnh cô đứng khép nép, một dạ hai vâng trước hai đàn chị.",
+      "file_2": "Vanilla rất yêu quý động vật, bình thường cô vốn ít nói, nhưng hễ cứ nhắc đến chủ đề này là lại hào hứng hẳn lên. Điều này dường như cũng liên quan đến lý do cô rời khỏi quê hương.\nTuy nhiên, vì tình yêu động vật của cô bao gồm cả những sinh vật mà người thường khó lòng chấp nhận như Sên Originium, nên thi thoảng cô cũng khiến những người xung quanh phải giật mình.",
+      "file_3": "Vì xuất thân từ một bộ lạc biệt lập với thế giới bên ngoài, nên trong thời gian huấn luyện tại Blacksteel, Vanilla phải học thêm một lớp kiến thức đời sống mà các học viên khác không cần.\nTheo lời Franka kể, lần đầu gặp Vanilla, cô gái cao lớn này thậm chí còn giật mình thon thót trước cánh cửa tự động trong căn cứ.\nThực tế là đến tận bây giờ, Vanilla dường như vẫn chưa quen với phần lớn trang thiết bị trên Rhodes Island.",
+      "paradox": "Từ biệt sự mềm yếu\n\nLà một Cán viên của Rhodes Island, Vanilla luôn xông pha tuyến đầu trên chiến trường.\nTrụ vững trước áp lực chiến tuyến để tranh thủ thời gian cho các Cán viên khác, nữ chiến binh Vouivre kiên cường này chưa từng khiến đồng đội phải thất vọng. Duy chỉ khi đối mặt với những kẻ địch như Sên Originium thì cô lại tỏ ra do dự. Vì lẽ đó, huấn luyện viên Dobermann đã chuẩn bị một khóa huấn luyện vô cùng nghiêm khắc, quan trọng là để Vanilla nhận ra rằng, vào thời khắc quyết định nơi chiến trường, cô còn có những điều quan trọng hơn cần phải bảo vệ.\n<@lv.rem>DP không tự động hồi phục trong chiến dịch này</>\n<@lv.rem><Thiết bị chỉ huy></> khi bị phá hủy sẽ trừ 1 Điểm Sinh Lực."
     }
   },
   "char_241_panda": {
     "vn": {
-      "trans": "",
       "recuit": "",
       "token": "",
       "basic_info": "【Mật danh】FEater\n【Giới tính】Nữ\n【Kinh nghiệm diễn xuất】11 năm\n【Nơi sinh】Yan\n【Ngày sinh】10 tháng 8\n【Chủng tộc】Ursus\n【Chiều cao】160cm\n【Tình trạng nhiễm bệnh】\nXác nhận nhiễm bệnh theo các báo cáo xét nghiệm y tế.",
