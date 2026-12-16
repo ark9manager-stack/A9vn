@@ -1,8 +1,12 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import statHoverVN from "../data/stathover_vn.json";
-import gameDataConst from "../data/gamedata_const.json";
-import gameDataConstEN from "../data/gamedata_const_en.json";
+import { gameTable } from "../config/gameData.js";
+const [gameDataConst, gameDataConstEN] = await Promise.all([
+  gameTable("cn", "gamedata_const"),
+  gameTable("en", "gamedata_const"),
+]);
+
 
 const TOOLTIP_Z_INDEX = 999999;
 

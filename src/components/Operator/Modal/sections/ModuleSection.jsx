@@ -1,16 +1,6 @@
 import React from "react";
 
-import characterTable from "../../../../data/operators/character_table.json";
-import characterPatchTable from "../../../../data/operators/char_patch_table.json";
-import characterPatchTableEN from "../../../../data/operators/char_patch_table_en.json";
-import characterTableEN from "../../../../data/operators/character_table_en.json";
 import traitVN from "../../../../data/operators/trait_vn.json";
-import rangeTable from "../../../../data/range_table.json";
-import itemTable from "../../../../data/operators/item_table.json";
-import uniequipTable from "../../../../data/module/uniequip_table.json";
-import uniequipTableEN from "../../../../data/module/uniequip_table_en.json";
-import battleEquipTable from "../../../../data/module/battle_equip_table.json";
-import battleEquipTableEN from "../../../../data/module/battle_equip_table_en.json";
 import moduleVN from "../../../../data/module/Module_vn.json";
 import traitModVN from "../../../../data/module/TraitMod_vn.json";
 import { renderAKText } from "../../../StatHover";
@@ -29,6 +19,20 @@ import {
   getModuleLevelBoardUrl,
   isImageLoadedCached,
 } from "../../../../utils/IconArtUrl";
+import { gameTable } from "../../../../config/gameData.js";
+const [characterTable, characterPatchTable, characterPatchTableEN, characterTableEN, rangeTable, itemTable, uniequipTable, uniequipTableEN, battleEquipTable, battleEquipTableEN] = await Promise.all([
+  gameTable("cn", "character_table"),
+  gameTable("cn", "char_patch_table"),
+  gameTable("en", "char_patch_table"),
+  gameTable("en", "character_table"),
+  gameTable("cn", "range_table"),
+  gameTable("cn", "item_table"),
+  gameTable("cn", "uniequip_table"),
+  gameTable("en", "uniequip_table"),
+  gameTable("cn", "battle_equip_table"),
+  gameTable("en", "battle_equip_table"),
+]);
+
 
 const characterPatchChars = characterPatchTable?.patchChars || {};
 const characterPatchCharsEN = characterPatchTableEN?.patchChars || {};

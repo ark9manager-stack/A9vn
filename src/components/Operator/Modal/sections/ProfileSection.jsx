@@ -1,14 +1,6 @@
 import React, { useMemo } from "react";
 
 import profileVN from "../../../../data/profile/profile_vn.json";
-import handbookInfoTable from "../../../../data/profile/handbook_info_table.json";
-import handbookInfoTableEn from "../../../../data/profile/handbook_info_table_en.json";
-import characterTable from "../../../../data/operators/character_table.json";
-import characterPatchTable from "../../../../data/operators/char_patch_table.json";
-import characterPatchTableEn from "../../../../data/operators/char_patch_table_en.json";
-import itemTable from "../../../../data/operators/item_table.json";
-import characterTableEn from "../../../../data/operators/character_table_en.json";
-import itemTableEn from "../../../../data/operators/item_table_en.json";
 
 import {
   buildCnAvatarUrl,
@@ -30,6 +22,18 @@ import {
   buildActivityVoucherIconUrl,
   makeStatefulImgFallbackHandler,
 } from "../../../../utils/IconArtUrl";
+import { gameTable } from "../../../../config/gameData.js";
+const [handbookInfoTable, handbookInfoTableEn, characterTable, characterPatchTable, characterPatchTableEn, itemTable, characterTableEn, itemTableEn] = await Promise.all([
+  gameTable("cn", "handbook_info_table"),
+  gameTable("en", "handbook_info_table"),
+  gameTable("cn", "character_table"),
+  gameTable("cn", "char_patch_table"),
+  gameTable("en", "char_patch_table"),
+  gameTable("cn", "item_table"),
+  gameTable("en", "character_table"),
+  gameTable("en", "item_table"),
+]);
+
 
 const characterPatchChars = characterPatchTable?.patchChars || {};
 const characterPatchCharsEn = characterPatchTableEn?.patchChars || {};
@@ -618,7 +622,7 @@ export default function ProfileSection({ operator, charId, lang = "VN" }) {
   const clinicalAnalysisText = getText("clinical_analysis");
 
   const sections = [
-    { id: "profile_2", key: "profile_2", title: "Lý lịch học sinh" },
+    { id: "profile_2", key: "profile_2", title: "Hồ sơ học sinh" },
     {
       id: "clinical_analysis_2",
       key: "clinical_analysis_2",
@@ -692,14 +696,14 @@ export default function ProfileSection({ operator, charId, lang = "VN" }) {
 
       <TextPanel
         id="profile"
-        title="Lý lịch"
+        title="Hồ sơ"
         text={profileText}
         isEnglishUI={isEnglishUI}
       />
 
       <TextPanel
         id="clinicalanalysis"
-        title="Phân tích lâm sàng"
+        title="Biện luận lâm sàng"
         text={clinicalAnalysisText}
         isEnglishUI={isEnglishUI}
       />

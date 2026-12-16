@@ -44,18 +44,7 @@ const MODULE_LABELS = {
   sectionVoice: "operator voice section",
 };
 
-const OPERATOR_SECTION_PRELOAD_KEYS = [
-  "sectionSkins",
-  "sectionProfile",
-  "sectionStats",
-  "sectionSkills",
-  "sectionModules",
-  "sectionVoice",
-];
-
 const INTRO_PRELOAD_KEYS = [
-  ...OPERATOR_SECTION_PRELOAD_KEYS,
-  "pageOperator",
   "pageHome",
   "pageMusic",
   "pageDatabase",
@@ -142,9 +131,6 @@ function preloadKeys(keys, { onProgress, concurrency = 3 } = {}) {
   return Promise.all(Array.from({ length: workerCount }, runNext)).then(() => results);
 }
 
-export function preloadOperatorSectionModules(options = {}) {
-  return preloadKeys(OPERATOR_SECTION_PRELOAD_KEYS, options);
-}
 
 export function preloadIntroAppModules(options = {}) {
   return preloadKeys(INTRO_PRELOAD_KEYS, options);

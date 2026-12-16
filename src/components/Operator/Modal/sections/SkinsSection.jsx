@@ -1,6 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import skinTable from "../../../../data/skins/skin_table.json";
-import skinTableEn from "../../../../data/skins/skin_table_en.json";
 import bgInform from "../../../../assets/bg_inform.webp";
 import {
   isPatchFormId,
@@ -14,6 +12,12 @@ import {
   buildSkinArtUrl as buildSkinUrl,
   withSpSuffix,
 } from "../../../../utils/IconArtUrl";
+import { gameTable } from "../../../../config/gameData.js";
+const [skinTable, skinTableEn] = await Promise.all([
+  gameTable("cn", "skin_table"),
+  gameTable("en", "skin_table"),
+]);
+
 
 const SP_DYN_SKINS = skinTable?.spDynSkins || {};
 const SKIN_BG_URL = bgInform;
