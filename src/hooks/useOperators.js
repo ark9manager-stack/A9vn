@@ -1,8 +1,12 @@
 // src/hooks/useOperators.js
 import { useEffect, useState } from "react";
-import operators from "../data/operators/character_table.json";
-import charPatchTable from "../data/operators/char_patch_table.json";
 import nameVN from "../data/operators/name_vn.json";
+import { gameTable } from "../config/gameData.js";
+const [operators, charPatchTable] = await Promise.all([
+  gameTable("cn", "character_table"),
+  gameTable("cn", "char_patch_table"),
+]);
+
 
 const characterPatchChars = charPatchTable?.patchChars || {};
 const operatorsWithPatch = { ...operators, ...characterPatchChars };

@@ -1,13 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import StatBar from "../../../UI/StatBar";
 
-import characterTable from "../../../../data/operators/character_table.json";
-import characterTableEN from "../../../../data/operators/character_table_en.json";
 import skillVN from "../../../../data/operators/skill_vn.json";
 import errorIconConfig from "../../../../utils/errorIcon.json";
-import characterPatchTable from "../../../../data/operators/char_patch_table.json";
-import itemTable from "../../../../data/operators/item_table.json";
-import rangeTable from "../../../../data/range_table.json";
 import potVN from "../../../../data/operators/pot_vn.json";
 
 import { getOperatorCharId } from "../../../../utils/operatorAvatar";
@@ -27,6 +22,15 @@ import {
   getSummonImageCandidates,
   imgOnErrorHideDisplay,
 } from "../../../../utils/IconArtUrl";
+import { gameTable } from "../../../../config/gameData.js";
+const [characterTable, characterTableEN, characterPatchTable, itemTable, rangeTable] = await Promise.all([
+  gameTable("cn", "character_table"),
+  gameTable("en", "character_table"),
+  gameTable("cn", "char_patch_table"),
+  gameTable("cn", "item_table"),
+  gameTable("cn", "range_table"),
+]);
+
 
 const characterPatchChars = characterPatchTable?.patchChars || {};
 const characterTableWithPatch = { ...characterTable, ...characterPatchChars };

@@ -7,15 +7,19 @@ import React, {
 } from "react";
 import { renderAKText } from "../../../StatHover";
 import TranslatorCredit from "../../../TranslatorCredit";
-import charwordTable from "../../../../data/voiceline/charword_table.json";
 import charwordVn from "../../../../data/voiceline/charword_vn.json";
-import charwordTableEn from "../../../../data/voiceline/charword_table_en.json";
 import {
   buildCnAvatarUrl,
   CN_AVATAR_BASE,
   getOperatorCharId,
 } from "../../../../utils/operatorAvatar";
 import { getPatchMainCharId } from "../../../../utils/operatorPatchResolver";
+import { gameTable } from "../../../../config/gameData.js";
+const [charwordTable, charwordTableEn] = await Promise.all([
+  gameTable("cn", "charword_table"),
+  gameTable("en", "charword_table"),
+]);
+
 
 const VOICE_ASSET_BASE =
   "https://raw.githubusercontent.com/ArknightsAssets/ArknightsAssets2/voice/assets/dyn/audio/sound_beta_2";

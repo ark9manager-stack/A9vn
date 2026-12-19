@@ -1,20 +1,10 @@
 import React from "react";
 
-import characterTable from "../../../../data/operators/character_table.json";
-import characterPatchTable from "../../../../data/operators/char_patch_table.json";
-import characterPatchTableEN from "../../../../data/operators/char_patch_table_en.json";
-import characterTableEN from "../../../../data/operators/character_table_en.json";
 import traitVN from "../../../../data/operators/trait_vn.json";
 import talentVN from "../../../../data/operators/talent_vn.json";
-import rangeTable from "../../../../data/range_table.json";
 import tagVN from "../../../../data/operators/tag_vn.json";
-import skillTable from "../../../../data/operators/skill_table.json";
-import skillTableEN from "../../../../data/operators/skill_table_en.json";
 import skillVN from "../../../../data/operators/skill_vn.json";
-import buildingData from "../../../../data/operators/building_data.json";
-import buildingDataEN from "../../../../data/operators/building_data_en.json";
 import buildingVN from "../../../../data/operators/building_vn.json";
-import itemTable from "../../../../data/operators/item_table.json";
 import { resolveTokenForSkill } from "../../../../utils/operatorTokenResolver";
 import StatHover, { renderAKText } from "../../../StatHover";
 import {
@@ -33,6 +23,20 @@ import {
   getSummonImageCandidates,
   isImageLoadedCached,
 } from "../../../../utils/IconArtUrl";
+import { gameTable } from "../../../../config/gameData.js";
+const [characterTable, characterPatchTable, characterPatchTableEN, characterTableEN, rangeTable, skillTable, skillTableEN, buildingData, buildingDataEN, itemTable] = await Promise.all([
+  gameTable("cn", "character_table"),
+  gameTable("cn", "char_patch_table"),
+  gameTable("en", "char_patch_table"),
+  gameTable("en", "character_table"),
+  gameTable("cn", "range_table"),
+  gameTable("cn", "skill_table"),
+  gameTable("en", "skill_table"),
+  gameTable("cn", "building_data"),
+  gameTable("en", "building_data"),
+  gameTable("cn", "item_table"),
+]);
+
 
 const characterPatchChars = characterPatchTable?.patchChars || {};
 const characterPatchCharsEN = characterPatchTableEN?.patchChars || {};

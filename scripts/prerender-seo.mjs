@@ -1,3 +1,4 @@
+import { gameTable } from "../src/config/gameData.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -148,9 +149,7 @@ function renderRoute(baseHtml, route) {
   return html;
 }
 
-function getOperators() {
-  const operators = readJson("src/data/operators/character_table.json");
-  const charPatchTable = readJson("src/data/operators/char_patch_table.json");
+function getOperators(operators, charPatchTable) {
   const nameVn = readJson("src/data/operators/name_vn.json");
   const merged = { ...operators, ...(charPatchTable.patchChars || {}) };
 
@@ -194,8 +193,7 @@ function getBosses() {
     .sort((a, b) => a.name.localeCompare(b.name, "en"));
 }
 
-function getMaterialLinks() {
-  const itemTable = readJson("src/data/operators/item_table_en.json");
+function getMaterialLinks(itemTable) {
   return Object.entries(itemTable.items || {})
     .filter(([, item]) => {
       const itemType = typeof item.itemType === "string" ? item.itemType : "";
@@ -208,8 +206,12 @@ function getMaterialLinks() {
     }));
 }
 
-function buildRoutes() {
-  const operators = getOperators();
+async function buildRoutes() {
+  const [characters, patches, items] = await Promise.all([
+    gameTable("cn", "character_table"), gameTable("cn", "char_patch_table"),
+    gameTable("en", "item_table"),
+  ]);
+  const operators = getOperators(characters, patches);
   const bosses = getBosses();
   const routes = Object.keys(staticSeoRoutes).map((routePath) => ({
     path: routePath,
@@ -230,7 +232,7 @@ function buildRoutes() {
   routes.find((route) => route.path === "/operator").links = operatorLinks;
   routes.find((route) => route.path === "/database/bosses").links = bossLinks;
   routes.find((route) => route.path === "/database/materials").links =
-    getMaterialLinks();
+    getMaterialLinks(items);
 
   for (const operator of operators) {
     const routePath = `/operator/${encodeURIComponent(operator.id)}`;
@@ -313,7 +315,7 @@ if (!fs.existsSync(indexPath)) {
 }
 
 const baseHtml = fs.readFileSync(indexPath, "utf8");
-const routes = buildRoutes();
+const routes = await buildRoutes();
 
 for (const route of routes) {
   writeFileEnsured(routeOutputPath(route.path), renderRoute(baseHtml, route));

@@ -1,5 +1,9 @@
-import charPatchTable from "../data/operators/char_patch_table.json";
-import charPatchTableEN from "../data/operators/char_patch_table_en.json";
+
+import { gameTable } from "../config/gameData.js";
+const [charPatchTable, charPatchTableEN] = await Promise.all([
+  gameTable("cn", "char_patch_table"),
+  gameTable("en", "char_patch_table"),
+]);
 
 function isNonEmptyString(v) {
   return typeof v === "string" && v.trim().length > 0;

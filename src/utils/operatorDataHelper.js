@@ -1,19 +1,23 @@
-import characterTable from "../data/operators/character_table.json";
-import characterTableEN from "../data/operators/character_table_en.json";
 
-import charPatchTable from "../data/operators/char_patch_table.json";
-import charPatchTableEN from "../data/operators/char_patch_table_en.json";
+import { gameTable } from "../config/gameData.js";
+const [characterTable, characterTableEN, charPatchTable, charPatchTableEN, handbookTable, handbookTableEN, skinTable, uniequipTable, battleEquipTable, charWordTable, charWordTableEN] = await Promise.all([
+  gameTable("cn", "character_table"),
+  gameTable("en", "character_table"),
+  gameTable("cn", "char_patch_table"),
+  gameTable("en", "char_patch_table"),
+  gameTable("cn", "handbook_info_table"),
+  gameTable("en", "handbook_info_table"),
+  gameTable("cn", "skin_table"),
+  gameTable("cn", "uniequip_table"),
+  gameTable("cn", "battle_equip_table"),
+  gameTable("cn", "charword_table"),
+  gameTable("en", "charword_table"),
+]);
 
-import handbookTable from "../data/profile/handbook_info_table.json";
-import handbookTableEN from "../data/profile/handbook_info_table_en.json";
 
-import skinTable from "../data/skins/skin_table.json";
 
-import uniequipTable from "../data/module/uniequip_table.json";
-import battleEquipTable from "../data/module/battle_equip_table.json";
 
-import charWordTable from "../data/voiceline/charword_table.json";
-import charWordTableEN from "../data/voiceline/charword_table_en.json";
+
 
 
 // =========================
