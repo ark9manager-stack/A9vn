@@ -6,6 +6,7 @@ const shared = [
   "char_patch_table",
   "character_table",
   "charword_table",
+  "enemy_handbook_table",
   "gamedata_const",
   "handbook_info_table",
   "item_table",
@@ -13,7 +14,7 @@ const shared = [
   "skin_table",
   "uniequip_table"
 ];
-export const tables = { cn: [...shared, "range_table"], en: shared };
+export const tables = { cn: [...shared, "range_table", "enemy_database"], en: shared };
 const cache = new Map();
 
 async function download(file) {
@@ -35,14 +36,15 @@ async function download(file) {
       errors.push(error);
     }
   }
-  throw new AggregateError(errors, "Không tải được " + file);
+  throw new globalThis.AggregateError(errors, "Không tải được " + file);
 }
 
 export function gameTable(region, name, version = revision) {
   if (!Object.hasOwn(tables, region) || !tables[region].includes(name))
     throw new Error("Unknown game table " + region + "/" + name);
+  const folder = name === "enemy_database" ? "levels/enemydata" : "excel";
   const file = "https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/" +
-    version + "/" + region + "/gamedata/excel/" + name + ".json";
+    version + "/" + region + "/gamedata/" + folder + "/" + name + ".json";
   if (!cache.has(file)) {
     cache.set(file, download(file).catch(error => {
       cache.delete(file);

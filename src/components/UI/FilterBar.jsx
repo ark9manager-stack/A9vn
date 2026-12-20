@@ -1,4 +1,4 @@
-import { cn } from "../../utils/cn";
+const fieldClass = "h-11 rounded-md border border-white/10 bg-black/50 px-3 text-base text-white focus:border-blue-400 focus:outline-none sm:h-[38px] sm:text-sm";
 
 export default function FilterBar({
   filters,
@@ -9,16 +9,15 @@ export default function FilterBar({
   searchPlaceholder,
 }) {
   return (
-    <div className="flex flex-wrap gap-3 items-center mb-6">
+    <div className="flex min-w-0 items-center gap-2">
       {onSearchChange && (
         <input
-          type="text"
+          type="search"
+          aria-label={searchPlaceholder || "Search"}
           value={searchValue || ""}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={searchPlaceholder || "Search..."}
-          className={cn(
-            "bg-secondary border border-border rounded-md px-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary w-full sm:w-64",
-          )}
+          className={fieldClass + " min-w-0 flex-1 placeholder:text-gray-100 md:w-56 lg:w-72"}
         />
       )}
 
@@ -27,15 +26,14 @@ export default function FilterBar({
           key={filter.label}
           value={activeFilters[filter.label] || ""}
           onChange={(e) => onFilterChange(filter.label, e.target.value)}
-          className={cn(
-            "bg-secondary border border-border rounded-md px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary",
-          )}
+          aria-label={filter.label}
+          className={fieldClass + " max-w-[48%] [color-scheme:dark]"}
         >
           <option value="">{filter.label}</option>
 
           {filter.options.map((opt) => (
             <option key={opt} value={opt}>
-              {opt}
+              {filter.labels?.[opt] ?? opt}
             </option>
           ))}
         </select>

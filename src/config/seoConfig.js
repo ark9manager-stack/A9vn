@@ -42,9 +42,9 @@ export const staticSeoRoutes = {
       "Công cụ lập kế hoạch nguyên liệu nâng cấp operators và kỹ năng trong Arknights.",
   },
   "/database/bosses": {
-    title: "Bosses - A9vn",
+    title: "Enemy - A9vn",
     description:
-      "Bách khoa boss Arknights với mô tả, loại sát thương và cơ chế kỹ năng.",
+      "Danh sách kẻ địch Arknights với mô tả, loại sát thương và cơ chế kỹ năng.",
   },
 };
 
@@ -114,8 +114,8 @@ export function getSeoMetaForPath(pathname = "/", options = {}) {
   if (bossMatch) {
     const name = readableSlug(bossMatch[1]);
     meta = {
-      title: `${name || "Boss"} - Bosses - A9vn`,
-      description: `Tra cứu boss ${name}: mô tả, loại sát thương và cơ chế kỹ năng trong Arknights.`,
+      title: `${name || "Enemy"} - Enemy - A9vn`,
+      description: `Tra cứu kẻ địch ${name}: mô tả, loại sát thương và cơ chế kỹ năng trong Arknights.`,
     };
   }
 

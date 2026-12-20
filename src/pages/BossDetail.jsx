@@ -1,91 +1,152 @@
-import { useEffect } from "react";
-import { Shield, X, Zap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { X } from "lucide-react";
 import { getEnemyAvatarUrl } from "../data/enemies/enemies";
 import { useScrollLock } from "../hooks/useScrollLock";
+import { abilityRows, enemyStats, immunityFields, statGrade } from "../utils/enemyDetails";
+import "./BossDetail.css";
 
-const statRows = [
-  [["HP", "hp"], ["ATK", "atk"], ["DEF", "def"], ["RES", "res"]],
-  [["Movement Speed", "movementSpeed"], ["Attack Interval", "attackInterval"], ["Elemental RES", "elementalResistance"], ["Effect Resistance", "effectResistance"]],
-  [["Attack Range", "attackRange"], ["HP Regeneration", "hpRegeneration"], ["Weight", "weight"], ["Aggression Level", "aggressionLevel"]],
+const stats = [
+  ["HP", "maxHp"], ["ATK", "atk"], ["DEF", "def"], ["RES", "magicResistance"],
+  ["Effect Resistance", "epResistance"], ["Elemental RES", "epDamageResistance"],
+  ["Khoảng cách tấn công", "baseAttackTime"], ["Phạm vi tấn công", "rangeRadius"],
+  ["Tốc độ di chuyển", "moveSpeed"], ["Trọng lượng", "massLevel"],
+  ["Mất điểm sinh lực", "lifePointReduce"], ["Hồi HP mỗi giây", "hpRecoveryPerSec"],
 ];
 
-const Cell = ({ label, value, className = "" }) => (
-  <div className={`border-b border-r border-white/10 px-3 py-3 text-center last:border-r-0 ${className}`}>
-    <div className="mb-1 text-[11px] font-bold uppercase tracking-[.13em] text-white/45">{label}</div>
-    <span className="block min-h-5 text-sm font-semibold text-white">{value ?? ""}</span>
-  </div>
-);
+function statValue(key, values) {
+  const value = values[key];
+  if (value == null || (key === "rangeRadius" && value <= 0)) return "—";
+  return key === "baseAttackTime" ? value + " giây" : value;
+}
 
-function Stats({ boss }) {
-  const stats = boss.stats || {};
+function DataGrid({ fields, values, immunity = false, levelInfoList }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-white/10 bg-[#151a20] shadow-xl">
-      <div className="flex items-center gap-2 border-b border-white/10 px-5 py-4">
-        <Shield size={18} className="text-cyan-400" />
-        <h2 className="font-heading text-xl font-semibold text-white">Stats</h2>
+    <dl className={"grid gap-px overflow-hidden rounded-md border border-white/10 text-center " +
+      (immunity ? "enemy-immunities" : "grid-cols-3 bg-white/10 md:grid-cols-6")}>
+      {fields.map(([label, key]) => {
+        const grade = statGrade(levelInfoList, key, values[key]);
+        return (
+          <div key={key} className="grid grid-rows-[1fr_auto] bg-[#101215]">
+            <dt className="grid place-items-center bg-white/10 px-1 py-1.5 text-xs font-semibold leading-4 text-gray-200">{label}</dt>
+            <dd className="grid grid-cols-[1fr_auto_1fr] items-center py-1.5 text-sm font-semibold tabular-nums">
+              {grade && (
+                <span className="justify-self-start pl-1 text-[11px] font-bold text-gray-400 sm:pl-2 sm:text-xs">
+                  <span className="sr-only">Hạng </span>{grade}
+                </span>
+              )}
+              <span className="col-start-2">
+                {immunity && typeof values[key] === "boolean"
+                  ? <span className={values[key] ? "text-[#FF0000]" : "text-[#00FF00]"}>{values[key] ? "Kháng" : "Không"}</span>
+                  : statValue(key, values)}
+              </span>
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+function RichText({ text }) {
+  return text?.split(/(<[$@][^>]*>|<\/>|\[[^\]]+\]|<[^>]+>)/g).map((part, i) => {
+    if (/^<[$@/]/.test(part)) return null;
+    return part.startsWith("<") || part.startsWith("[") ? <span key={i} className="text-cyan-300">{part.replace(/^<|>$/g, "")}</span> : part;
+  });
+}
+
+function Abilities({ rows }) {
+  if (!rows.length) return null;
+  return (
+    <section className="overflow-hidden rounded-md border border-white/15 bg-black/30 text-sm">
+      <div className="grid bg-white/10 py-2 text-center font-semibold sm:grid-cols-[1fr_150px_110px]">
+        <h2>Kỹ năng</h2>
+        <span className="hidden sm:block">Hồi chiêu khởi đầu</span>
+        <span className="hidden sm:block">Hồi chiêu</span>
       </div>
-      <div className="overflow-x-auto"><div className="min-w-0">
-        {statRows.map((row, i) => <div key={i} className="grid grid-cols-4">{row.map(([label, key]) => <Cell key={key} label={label} value={stats[key]} />)}</div>)}
-        <div className="grid grid-cols-[1fr_3fr]">
-          <Cell label="Life Point Penalty" value={stats.lifePointPenalty} className="border-b-0" />
-          <Cell label="Effect Susceptibilities" value={stats.effectSusceptibilities} className="border-b-0" />
+      {rows.map((row, i) => row.title ? (
+        <h3 key={i} className="bg-orange-700 py-1.5 text-center font-bold">{row.title}</h3>
+      ) : (
+        <div key={i} className="grid grid-cols-2 border-t border-white/15 sm:grid-cols-[1fr_150px_110px]">
+          <div className="col-span-2 min-w-0 p-2.5 leading-relaxed text-gray-200 [overflow-wrap:anywhere] sm:col-span-1">
+            {row.name && <h4 className="bg-white/10 px-2 py-1 font-semibold text-white"><RichText text={row.name} /></h4>}
+            {row.silence && <span className="mr-2 text-cyan-300">Có thể làm câm lặng</span>}
+            {row.text && <p className={row.name ? "mt-1 whitespace-pre-line" : "whitespace-pre-line"}><RichText text={row.text} /></p>}
+            {row.note && <p className="mt-1 text-cyan-300">{row.note}</p>}
+          </div>
+          {[row.initial, row.cooldown].map((value, index) => (
+            <div key={index} className={"flex-col items-center justify-center border-white/15 px-1 py-2 text-center text-xs tabular-nums sm:border-l sm:text-sm " +
+              (value ? "flex text-lime-300" : "hidden text-gray-500 sm:flex")}>
+              <span className="text-gray-400 sm:hidden">{index ? "Hồi chiêu" : "Hồi chiêu khởi đầu"}</span>
+              {value || "—"}
+              {index === 1 && row.cost && <span className="text-xs text-gray-400">{row.cost} SP</span>}
+            </div>
+          ))}
         </div>
-      </div></div>
+      ))}
     </section>
   );
 }
 
-function Abilities({ boss }) {
-  const rows = boss.abilities?.length ? boss.abilities : [null];
+function BossContent({ boss, onClose }) {
+  const [index, setIndex] = useState(0);
+  const database = useQuery({ queryKey: ["enemy-stats", boss.id], queryFn: () => enemyStats(boss.id), staleTime: Infinity, retry: false });
+  const levels = database.data ?? [];
+  const current = levels[index];
   return (
-    <section className="overflow-hidden rounded-xl border border-white/10 bg-[#151a20] shadow-xl">
-      <div className="flex items-center gap-2 border-b border-white/10 px-5 py-4">
-        <Zap size={18} className="text-amber-400" />
-        <h2 className="font-heading text-xl font-semibold text-white">Abilities</h2>
+    <div className="relative max-h-[100dvh] w-full max-w-6xl overflow-y-auto overscroll-contain bg-[#0e1013] text-white shadow-2xl md:max-h-[92dvh] md:rounded-xl md:border md:border-white/15">
+      <button type="button" onClick={onClose} aria-label="Đóng chi tiết địch"
+        className="sticky top-2 z-10 float-right mr-2 mt-2 grid size-11 place-items-center rounded-md bg-black/70 text-gray-300 hover:text-white">
+        <X size={22} />
+      </button>
+      <header className="border-b border-white/10 bg-white/[.035] p-4 sm:px-6">
+        <div className="flex items-center gap-3 sm:gap-4">
+          <img src={getEnemyAvatarUrl(boss.id)} alt="" className="size-14 shrink-0 object-contain sm:size-20" />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tracking-wide text-cyan-400">Mã số: {boss.enemyIndex || "—"}</p>
+            <h1 id="boss-detail-title" className="text-xl font-bold sm:text-3xl">{boss.name}</h1>
+          </div>
+        </div>
+        <p className="mt-2 text-sm leading-relaxed text-gray-300"><RichText text={boss.description} /></p>
+      </header>
+      <div className="space-y-4 p-3 sm:p-6">
+        {database.isPending && <p role="status" className="py-8 text-center motion-safe:animate-pulse">Đang tải chỉ số…</p>}
+        {database.isError && <p role="alert">Không tải được chỉ số. <button className="text-cyan-300" onClick={() => database.refetch()}>Thử lại</button></p>}
+        {current && <>
+          <section>
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <h2 className="mr-auto font-semibold">Chỉ số</h2>
+              {levels.length > 1 && levels.map(({ level }, i) => (
+                <button key={level} type="button" aria-pressed={index === i} onClick={() => setIndex(i)}
+                  className="min-h-9 rounded-md border border-white/10 px-3 text-sm aria-pressed:border-blue-400 aria-pressed:bg-blue-500/30">Lv. {level}</button>
+              ))}
+            </div>
+            <DataGrid fields={stats} values={current.values} levelInfoList={boss.levelInfoList} />
+          </section>
+          <section>
+            <h2 className="mb-2 font-semibold">Kháng hiệu ứng</h2>
+            <DataGrid fields={immunityFields(current.values)} values={current.values} immunity />
+          </section>
+        </>}
+        <Abilities rows={abilityRows(boss, current ?? { skills: [] })} />
       </div>
-      <div className="overflow-x-auto"><table className="w-full table-fixed border-collapse text-left">
-        <colgroup><col className="w-[70%]" /><col className="w-[15%]" /><col className="w-[15%]" /></colgroup>
-        <thead><tr className="bg-white/[.04] text-[11px] uppercase tracking-[.13em] text-white/45">
-          <th className="border-b border-r border-white/10 px-4 py-3">Ability</th>
-          <th className="border-b border-r border-white/10 px-3 py-3 text-center">Initial CD</th>
-          <th className="border-b border-white/10 px-3 py-3 text-center">Cooldown</th>
-        </tr></thead>
-        <tbody>{rows.map((ability, i) => {
-          const item = typeof ability === "string" ? { description: ability } : ability || {};
-          return <tr key={item.id || i} className="align-top text-sm text-white/70">
-            <td className="h-14 border-b border-r border-white/10 px-4 py-3 leading-relaxed">{item.name && <div className="mb-1 font-semibold text-white">{item.name}</div>}{item.description || ""}</td>
-            <td className="border-b border-r border-white/10 px-3 py-3 text-center text-lime-400">{item.initialCooldown ?? ""}</td>
-            <td className="border-b border-white/10 px-3 py-3 text-center text-lime-400">{item.cooldown ?? ""}</td>
-          </tr>;
-        })}</tbody>
-      </table></div>
-    </section>
+    </div>
   );
 }
 
 export default function BossDetail({ boss, onClose }) {
   useScrollLock(Boolean(boss));
   useEffect(() => {
-    if (!boss) return undefined;
+    if (!boss) return;
     const closeOnEscape = (event) => event.key === "Escape" && onClose?.();
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [boss, onClose]);
   if (!boss) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm md:p-5" role="dialog" aria-modal="true" aria-labelledby="boss-detail-title">
-      <button type="button" className="absolute inset-0 cursor-default" onClick={onClose} aria-label="Close boss details" />
-      <div className="relative flex h-[100dvh] w-full max-w-6xl flex-col overflow-hidden bg-[#0d1116] shadow-2xl md:h-[92vh] md:rounded-2xl md:border md:border-white/10">
-        <header className="flex shrink-0 items-center gap-4 border-b border-white/10 bg-[#11161c] px-4 py-3 sm:px-6">
-          <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-white/5 sm:h-20 sm:w-20"><img src={getEnemyAvatarUrl(boss.id)} alt={boss.name} className="h-full w-full object-cover" /></div>
-          <div className="min-w-0 flex-1"><h1 id="boss-detail-title" className="truncate font-heading text-xl font-bold text-white sm:text-3xl">{boss.name}</h1><p className="mt-1 text-xs uppercase tracking-[.18em] text-cyan-400/80">Index {boss.index}</p></div>
-          <button type="button" onClick={onClose} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/10 text-white/60 transition hover:border-cyan-400/50 hover:bg-cyan-400/10 hover:text-white" aria-label="Close boss details"><X size={22} /></button>
-        </header>
-        <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6"><div className="space-y-5">
-          {boss.description && <p className="max-w-4xl text-sm leading-6 text-white/55">{boss.description}</p>}
-          <Stats boss={boss} /><Abilities boss={boss} />
-        </div></div>
-      </div>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/80 backdrop-blur-sm md:items-center md:p-5" role="dialog" aria-modal="true" aria-labelledby="boss-detail-title">
+      <button type="button" className="absolute inset-0 cursor-default" tabIndex={-1} onClick={onClose} aria-label="Đóng" />
+      <BossContent key={boss.id} boss={boss} onClose={onClose} />
     </div>
   );
 }

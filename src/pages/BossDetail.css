@@ -1,0 +1,17 @@
+.enemy-immunities {
+  /* Include the 1px gaps when limiting the number of columns. */
+  --column-limit: 9;
+  --cell-min: clamp(calc((100% + 1px) / var(--column-limit) - 1px), 7.25rem, calc((100% - 2px) / 3));
+  grid-template-columns: repeat(auto-fill, minmax(var(--cell-min), 1fr));
+  overflow-wrap: anywhere;
+}
+
+.enemy-immunities > div {
+  outline: 1px solid rgb(255 255 255 / 10%);
+}
+
+@media (pointer: coarse), (hover: none), (max-width: 900px) {
+  .enemy-immunities {
+    --column-limit: 6;
+  }
+}
