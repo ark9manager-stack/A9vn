@@ -148,6 +148,8 @@ export function MusicPlayerProvider({ children }) {
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [currentAlbum, setCurrentAlbum] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [buffering, setBuffering] = useState(false);
+  const [playbackError, setPlaybackError] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolumeState] = useState(() => volumeRef.current);
@@ -250,50 +252,16 @@ export function MusicPlayerProvider({ children }) {
     return audio;
   }, []);
 
-  const ensureAudible = useCallback((audio) => {
-    const nextVolume = volumeRef.current > 0 ? volumeRef.current : DEFAULT_VOLUME;
-    if (volumeRef.current <= 0) {
-      volumeRef.current = nextVolume;
-      setVolumeState(nextVolume);
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(VOLUME_KEY, String(nextVolume));
-      }
-    }
-
-    setIsMuted(false);
-    if (audio) {
-      audio.muted = false;
-      audio.volume = clamp(nextVolume, 1, 100) / 100;
-    }
+  const requestAudioPlay = useCallback((audio) => {
+    if (!audio || !audio.paused || !isPlayingRef.current) return;
+    const requestId = ++playRequestIdRef.current;
+    audio.play().catch(() => {
+      if (playRequestIdRef.current !== requestId || recoveringRef.current) return;
+      isPlayingRef.current = false;
+      setIsPlaying(false);
+      setPlaybackError(true);
+    });
   }, []);
-
-  const requestAudioPlay = useCallback(
-    (audio) => {
-      if (!audio) return;
-
-      ensureAudible(audio);
-      const requestId = playRequestIdRef.current + 1;
-      playRequestIdRef.current = requestId;
-      const playPromise = audio.play();
-
-      if (playPromise?.then) {
-        playPromise.then(() => {
-          if (playRequestIdRef.current === requestId) {
-            setIsPlaying(true);
-          }
-        });
-      }
-
-      if (playPromise?.catch) {
-        playPromise.catch(() => {
-          if (playRequestIdRef.current === requestId) {
-            setIsPlaying(false);
-          }
-        });
-      }
-    },
-    [ensureAudible],
-  );
 
   const getBlobAudioUrl = useCallback(async (audioUrl) => {
     const key = String(audioUrl || "").trim();
@@ -319,7 +287,15 @@ export function MusicPlayerProvider({ children }) {
       })
       .then((blob) => {
         const blobUrl = URL.createObjectURL(blob);
-        blobUrlCacheRef.current.set(key, blobUrl);
+        // Keep only a small working set of large WAV files.
+        const cache = blobUrlCacheRef.current;
+        cache.set(key, blobUrl);
+        for (const [url, value] of cache) {
+          if (cache.size <= 3) break;
+          if (url === key || url === currentTrackAudioRef.current) continue;
+          cache.delete(url);
+          URL.revokeObjectURL(value);
+        }
         blobUrlPromiseCacheRef.current.delete(key);
         return blobUrl;
       })
@@ -333,7 +309,7 @@ export function MusicPlayerProvider({ children }) {
   }, []);
 
   const recoverAudioForSeek = useCallback(
-    async (targetTime, { playAfter } = {}) => {
+    async (targetTime) => {
       const sourceUrl = currentTrackAudioRef.current;
       const audio = audioRef.current;
       if (!sourceUrl || !audio) return false;
@@ -361,6 +337,7 @@ export function MusicPlayerProvider({ children }) {
         if (!nextAudio) return false;
 
         await waitForAudioReady(nextAudio);
+        if (currentTrackAudioRef.current !== sourceUrl) return false;
         const mediaDuration = getMediaDuration(nextAudio, durationRef.current);
         const target = pendingSeekRef.current ?? targetTime;
         const safeTime = mediaDuration
@@ -377,7 +354,7 @@ export function MusicPlayerProvider({ children }) {
         setDuration(mediaDuration);
         pendingSeekRef.current = null;
 
-        if (playAfter ?? isPlayingRef.current) {
+        if (isPlayingRef.current) {
           requestAudioPlay(nextAudio);
         }
 
@@ -393,16 +370,24 @@ export function MusicPlayerProvider({ children }) {
   );
 
   const loadAudioSource = useCallback(
-    async (audioUrl, { force = false, play = false, seekTime = null } = {}) => {
+    async (audioUrl, { force = false } = {}) => {
       const key = String(audioUrl || "").trim();
-      const requestId = audioLoadRequestIdRef.current + 1;
-      audioLoadRequestIdRef.current = requestId;
+      const audio = audioRef.current;
+      if (!key || !audio) return;
+      const requestId = ++audioLoadRequestIdRef.current;
+      setPlaybackError(false);
 
-      if (!key) {
-        syncAudioSource("", { force: true });
-        return null;
+      // Resume the existing media element, including its buffered WAV blob.
+      if (!force && audio.dataset.originalSrc === key && !audio.error) {
+        setDuration(getMediaDuration(audio));
+        requestAudioPlay(audio);
+        return;
       }
 
+      playRequestIdRef.current += 1;
+      audio.pause();
+      audio.dataset.originalSrc = "";
+      setBuffering(true);
       let objectUrl = null;
 
       if (isProbablyWavUrl(key) && !wavBlobFailedRef.current.has(key)) {
@@ -416,31 +401,8 @@ export function MusicPlayerProvider({ children }) {
 
       if (audioLoadRequestIdRef.current !== requestId) return null;
 
-      const audio = syncAudioSource(key, {
-        objectUrl,
-        force: force || !!objectUrl,
-      });
-      if (!audio) return null;
-
-      if (seekTime != null) {
-        try {
-          await waitForAudioReady(audio);
-          const mediaDuration = getMediaDuration(audio, durationRef.current);
-          const safeTime = mediaDuration
-            ? clamp(Number(seekTime) || 0, 0, Math.max(0, mediaDuration - 0.05))
-            : Math.max(0, Number(seekTime) || 0);
-          audio.currentTime = safeTime;
-          setCurrentTime(safeTime);
-        } catch {
-          // Keep the source; normal media error/recovery will handle failures.
-        }
-      }
-
-      if (play && isPlayingRef.current) {
-        requestAudioPlay(audio);
-      }
-
-      return audio;
+      syncAudioSource(key, { objectUrl, force: true });
+      requestAudioPlay(audio);
     },
     [getBlobAudioUrl, requestAudioPlay, syncAudioSource],
   );
@@ -488,11 +450,11 @@ export function MusicPlayerProvider({ children }) {
       isPlayingRef.current = true;
       setIsPlaying(true);
 
-      if (selectedTrack?.audio) {
-        loadAudioSource(selectedTrack.audio, { force: true, play: true });
+      if (selectedTrack?.audio && selectedTrack.audio === currentTrackAudio) {
+        loadAudioSource(selectedTrack.audio, { force: true });
       }
     },
-    [loadAudioSource],
+    [currentTrackAudio, loadAudioSource],
   );
 
   const loadAllQueue = useCallback(async () => {
@@ -622,52 +584,33 @@ export function MusicPlayerProvider({ children }) {
       isPlayingRef.current = !!play;
       setIsPlaying(play);
 
-      if (play && track?.audio) {
-        loadAudioSource(track.audio, { force: true, play: true });
+      if (play && track?.audio && currentTrackAudio === track.audio) {
+        loadAudioSource(track.audio, { force: true });
       } else if (!play) {
         audioLoadRequestIdRef.current += 1;
         audioRef.current?.pause();
       }
     },
-    [loadAudioSource, queue],
+    [currentTrackAudio, loadAudioSource, queue],
   );
 
   const nextTrack = useCallback(() => {
-    if (queue.length === 0) return;
-
-    setCurrentIndex((index) => {
-      if (index < 0) return 0;
-      return getAdjacentIndex(index, queue.length, shuffle);
-    });
-    setCurrentTime(0);
-    setDuration(0);
-    pendingSeekRef.current = null;
-    isPlayingRef.current = true;
-    setIsPlaying(true);
-  }, [queue.length, shuffle]);
+    if (!queue.length) return;
+    selectTrack(getAdjacentIndex(currentIndex, queue.length, shuffle));
+  }, [currentIndex, queue.length, selectTrack, shuffle]);
 
   const prevTrack = useCallback(() => {
     const audio = audioRef.current;
-
-    if (audio && audio.currentTime > 4) {
+    if (audio && audio.dataset.originalSrc === currentTrackAudio && audio.currentTime > 4) {
       audio.currentTime = 0;
       setCurrentTime(0);
       pendingSeekRef.current = null;
       return;
     }
 
-    if (queue.length === 0) return;
-
-    setCurrentIndex((index) => {
-      if (index <= 0) return queue.length - 1;
-      return index - 1;
-    });
-    setCurrentTime(0);
-    setDuration(0);
-    pendingSeekRef.current = null;
-    isPlayingRef.current = true;
-    setIsPlaying(true);
-  }, [queue.length]);
+    if (!queue.length) return;
+    selectTrack(currentIndex <= 0 ? queue.length - 1 : currentIndex - 1);
+  }, [currentIndex, currentTrackAudio, queue.length, selectTrack]);
 
   const togglePlay = useCallback(() => {
     if (!currentTrack?.audio) return;
@@ -683,8 +626,7 @@ export function MusicPlayerProvider({ children }) {
 
     isPlayingRef.current = true;
     setIsPlaying(true);
-    loadAudioSource(currentTrack.audio, { play: true });
-  }, [currentTrack, isPlaying, loadAudioSource]);
+  }, [currentTrack, isPlaying]);
 
   const seekToTime = useCallback(
     (time) => {
@@ -708,7 +650,7 @@ export function MusicPlayerProvider({ children }) {
 
       if (shouldRecoverBeforeSeek) {
         setCurrentTime(nextTime);
-        recoverAudioForSeek(nextTime, { playAfter: isPlayingRef.current }).then(
+        recoverAudioForSeek(nextTime).then(
           (recovered) => {
             if (!recovered && pendingSeekRef.current === nextTime) {
               pendingSeekRef.current = null;
@@ -724,7 +666,7 @@ export function MusicPlayerProvider({ children }) {
         pendingSeekRef.current = null;
         if (isPlayingRef.current && audio.paused) requestAudioPlay(audio);
       } catch {
-        recoverAudioForSeek(nextTime, { playAfter: isPlayingRef.current }).then(
+        recoverAudioForSeek(nextTime).then(
           (recovered) => {
             if (!recovered && pendingSeekRef.current === nextTime) {
               pendingSeekRef.current = null;
@@ -811,17 +753,29 @@ export function MusicPlayerProvider({ children }) {
       }
     };
 
-    const onTimeUpdate = () => setCurrentTime(audio.currentTime || 0);
+    const isCurrent = () => audio.dataset.originalSrc === currentTrackAudioRef.current;
+    const onWaiting = () => {
+      if (isCurrent()) setBuffering(true);
+    };
+    const onPlaying = () => {
+      if (isCurrent()) setBuffering(false);
+    };
+    const onTimeUpdate = () => {
+      if (isCurrent()) setCurrentTime(audio.currentTime || 0);
+    };
     const onLoadedMetadata = () => {
+      if (!isCurrent()) return;
       setDuration(isFiniteDuration(audio.duration) ? audio.duration : 0);
       setCurrentTime(audio.currentTime || 0);
       applyPendingSeek();
     };
     const onCanPlay = () => {
+      if (!isCurrent()) return;
       applyPendingSeek();
       if (isPlayingRef.current && audio.paused) requestAudioPlay(audio);
     };
     const onEnded = () => {
+      if (!isCurrent()) return;
       if (queue.length > 1) {
         nextTrack();
       } else {
@@ -830,6 +784,7 @@ export function MusicPlayerProvider({ children }) {
       }
     };
     const onError = () => {
+      if (!isCurrent()) return;
       if (recoveringRef.current) return;
 
       const target = pendingSeekRef.current ?? currentTimeRef.current ?? 0;
@@ -837,14 +792,16 @@ export function MusicPlayerProvider({ children }) {
         pendingSeekRef.current != null || isProbablyWavUrl(currentTrackAudioRef.current);
 
       if (!canTryRecover) {
+        setPlaybackError(true);
         isPlayingRef.current = false;
         setIsPlaying(false);
         return;
       }
 
-      recoverAudioForSeek(target, { playAfter: isPlayingRef.current }).then(
+      recoverAudioForSeek(target).then(
         (recovered) => {
-          if (!recovered) {
+          if (!recovered && isCurrent()) {
+            setPlaybackError(true);
             pendingSeekRef.current = null;
             isPlayingRef.current = false;
             setIsPlaying(false);
@@ -853,6 +810,8 @@ export function MusicPlayerProvider({ children }) {
       );
     };
 
+    audio.addEventListener("waiting", onWaiting);
+    audio.addEventListener("playing", onPlaying);
     audio.addEventListener("timeupdate", onTimeUpdate);
     audio.addEventListener("loadedmetadata", onLoadedMetadata);
     audio.addEventListener("canplay", onCanPlay);
@@ -860,6 +819,8 @@ export function MusicPlayerProvider({ children }) {
     audio.addEventListener("error", onError);
 
     return () => {
+      audio.removeEventListener("waiting", onWaiting);
+      audio.removeEventListener("playing", onPlaying);
       audio.removeEventListener("timeupdate", onTimeUpdate);
       audio.removeEventListener("loadedmetadata", onLoadedMetadata);
       audio.removeEventListener("canplay", onCanPlay);
@@ -883,8 +844,23 @@ export function MusicPlayerProvider({ children }) {
     }
 
     isPlayingRef.current = true;
-    loadAudioSource(currentTrackAudio, { play: true });
+    loadAudioSource(currentTrackAudio);
   }, [currentTrackAudio, isPlaying, loadAudioSource, syncAudioSource]);
+
+  const isBuffering = isPlaying && (buffering || !duration);
+  const nextAudio = queue.length > 1 ? queue[(currentIndex + 1) % queue.length]?.audio : null;
+  useEffect(() => {
+    if (!isPlaying || isBuffering || shuffle || queue.length < 2) return;
+    if (!isProbablyWavUrl(nextAudio) || nextAudio === currentTrackAudio) return;
+    const connection = navigator.connection;
+    if (connection?.saveData || /2g/.test(connection?.effectiveType)) return;
+
+    // Share the pending request with Next, and retry normally if prefetch fails.
+    const timer = setTimeout(() => {
+      getBlobAudioUrl(nextAudio).catch(() => {});
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [currentTrackAudio, getBlobAudioUrl, isBuffering, isPlaying, nextAudio, queue.length, shuffle]);
 
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
 
@@ -896,6 +872,8 @@ export function MusicPlayerProvider({ children }) {
       currentTrack,
       currentAlbum,
       isPlaying,
+      isBuffering,
+      playbackError,
       currentTime,
       duration,
       progress,
@@ -926,6 +904,8 @@ export function MusicPlayerProvider({ children }) {
       currentTrack,
       currentAlbum,
       isPlaying,
+      isBuffering,
+      playbackError,
       currentTime,
       duration,
       progress,

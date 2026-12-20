@@ -66,6 +66,76 @@ function ControlGroup({ children, className = "" }) {
   );
 }
 
+function SeekBar({ duration, progress, currentTime, seekTo, seekToTime, mobile }) {
+  const [preview, setPreview] = useState(null);
+  const [dragging, setDragging] = useState(false);
+  const position = (event) => {
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    return Math.min(100, Math.max(0, ((event.clientX - left) / width) * 100));
+  };
+  const reset = () => {
+    setDragging(false);
+    setPreview(null);
+  };
+  const offset = dragging && preview != null ? preview : progress;
+
+  return (
+    <div
+      role="slider"
+      tabIndex={duration ? 0 : -1}
+      aria-label="Seek track"
+      aria-disabled={!duration}
+      aria-valuemin={0}
+      aria-valuemax={Math.floor(duration)}
+      aria-valuenow={Math.floor(currentTime)}
+      aria-valuetext={formatTime(currentTime)}
+      className={`relative inline-block w-full touch-none select-none cursor-pointer before:absolute before:inset-x-0 before:-inset-y-3 ${
+        mobile ? "mt-3 md:hidden" : "mt-2"
+      }`}
+      onKeyDown={(event) => {
+        const times = { ArrowLeft: currentTime - 5, ArrowRight: currentTime + 5, Home: 0, End: duration };
+        if (!duration || !Object.hasOwn(times, event.key)) return;
+        event.preventDefault();
+        seekToTime(times[event.key]);
+      }}
+      onPointerDown={(event) => {
+        if (!duration || !event.isPrimary || event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        setDragging(true);
+        setPreview(position(event));
+      }}
+      onPointerMove={(event) => {
+        if (duration && event.isPrimary && (dragging || event.pointerType === "mouse")) {
+          setPreview(position(event));
+        }
+      }}
+      onPointerLeave={() => { if (!dragging) setPreview(null); }}
+      onPointerUp={(event) => {
+        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        seekTo(position(event));
+        reset();
+      }}
+      onPointerCancel={reset}
+      onLostPointerCapture={reset}
+    >
+      <div className={`pointer-events-none h-2 border border-black/50 ${mobile ? "bg-black/70" : "bg-black/60"}`}>
+        <div className="h-full bg-gradient-to-r from-primary via-[#d7d0b8] to-accent" style={{ width: `${offset}%` }} />
+      </div>
+      {preview != null && (
+        <>
+          <span className="pointer-events-none absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent" style={{ left: `${offset}%` }} />
+          <span
+            className="pointer-events-none absolute bottom-3 z-10 -translate-x-1/2 border border-white/15 bg-[#080a0d] px-2 text-xs tabular-nums text-white"
+            style={{ left: `clamp(26px, ${preview}%, calc(100% - 26px))` }}
+          >
+            {formatTime(duration * preview / 100)}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function CassettePlayer() {
   const {
     queue,
@@ -73,6 +143,8 @@ export default function CassettePlayer() {
     currentTrack,
     currentAlbum,
     isPlaying,
+    isBuffering,
+    playbackError,
     currentTime,
     duration,
     progress,
@@ -92,15 +164,12 @@ export default function CassettePlayer() {
     togglePlaybackScope,
     cyclePlaybackMode,
     seekTo,
+    seekToTime,
   } = useMusicPlayer();
 
   const [expanded, setExpanded] = useState(false);
   const [hidden, setHidden] = useState(true);
-  const [seekPreviewPercent, setSeekPreviewPercent] = useState(null);
   const lyricListRef = useRef(null);
-  const seekDragRef = useRef(false);
-  const seekPointerHandledRef = useRef(false);
-  const pendingSeekPercentRef = useRef(null);
   const { entries, loading, error } = useLyrics(currentTrack?.lyrics);
 
   const activeLyricIndex = useMemo(() => {
@@ -164,80 +233,15 @@ export default function CassettePlayer() {
       : playbackMode === "all"
         ? "border-primary/50 bg-primary/15 text-primary"
         : "border-white/15 bg-white/[0.05] text-[#d7d0b8]";
-  const visibleProgress =
-    seekPreviewPercent != null
-      ? seekPreviewPercent
-      : progress;
-
-  const getSeekPercentFromClientX = (target, clientX) => {
-    const rect = target?.getBoundingClientRect?.();
-    if (!rect?.width) return null;
-
-    const percent = ((clientX - rect.left) / rect.width) * 100;
-    return Math.min(100, Math.max(0, percent));
-  };
-
-  const commitSeekFromClientX = (target, clientX) => {
-    const percent = getSeekPercentFromClientX(target, clientX);
-    if (percent == null) return;
-    pendingSeekPercentRef.current = percent;
-    setSeekPreviewPercent(percent);
-    seekTo(percent);
-    setSeekPreviewPercent(null);
-  };
-
-  const handleSeek = (event) => {
-    event.preventDefault?.();
-    if (seekPointerHandledRef.current) {
-      seekPointerHandledRef.current = false;
-      return;
-    }
-    commitSeekFromClientX(event.currentTarget, event.clientX);
-  };
-
-  const handleSeekPointerDown = (event) => {
-    event.preventDefault?.();
-    seekDragRef.current = true;
-    seekPointerHandledRef.current = false;
-    const percent = getSeekPercentFromClientX(
-      event.currentTarget,
-      event.clientX,
-    );
-    pendingSeekPercentRef.current = percent;
-    setSeekPreviewPercent(percent);
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-  };
-
-  const handleSeekPointerMove = (event) => {
-    if (!seekDragRef.current) return;
-    event.preventDefault?.();
-    const percent = getSeekPercentFromClientX(
-      event.currentTarget,
-      event.clientX,
-    );
-    pendingSeekPercentRef.current = percent;
-    setSeekPreviewPercent(percent);
-  };
-
-  const handleSeekPointerEnd = (event) => {
-    event.preventDefault?.();
-    if (seekDragRef.current) {
-      const percent =
-        getSeekPercentFromClientX(event.currentTarget, event.clientX) ??
-        pendingSeekPercentRef.current;
-      if (percent != null) seekTo(percent);
-    }
-    seekDragRef.current = false;
-    seekPointerHandledRef.current = true;
-    pendingSeekPercentRef.current = null;
-    setSeekPreviewPercent(null);
-    event.currentTarget.releasePointerCapture?.(event.pointerId);
-  };
+  const status = playbackError ? "Lỗi tải nhạc · Nhấn Play để thử lại" : isBuffering ? "Đang tải..." : "";
+  const seekProps = { duration, progress, currentTime, seekTo, seekToTime };
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-[45] px-3 pb-3 pointer-events-none md:inset-x-auto md:left-1/2 md:bottom-4 md:w-[min(980px,calc(100vw-48px))] md:-translate-x-1/2 md:px-0 md:pb-0">
       <button
         type="button"
+        aria-label="Show tape"
+        tabIndex={hidden ? 0 : -1}
         onClick={() => setHidden(false)}
         className={`pointer-events-auto absolute bottom-3 right-3 border border-primary/30 bg-[#080a0d]/95 px-3 py-2 font-mono-tech text-[0.62rem] uppercase tracking-[2px] text-primary shadow-[0_0_22px_hsl(var(--primary)/0.16)] backdrop-blur-xl transition-all duration-300 ease-out md:bottom-0 md:right-0 ${
           hidden
@@ -245,10 +249,11 @@ export default function CassettePlayer() {
             : "translate-y-3 opacity-0 pointer-events-none"
         }`}
       >
-        SHOW TAPE
+        {playbackError ? "Lỗi tải nhạc" : isBuffering ? "Đang tải..." : "SHOW TAPE"}
       </button>
 
       <section
+        inert={hidden}
         className={`pointer-events-auto relative overflow-hidden rounded-t-lg border border-white/15 bg-[#080a0d]/95 shadow-[0_-18px_60px_rgba(0,0,0,0.5),0_0_24px_hsl(var(--primary)/0.16)] backdrop-blur-xl transition-all duration-300 ease-out md:rounded-lg ${
           hidden
             ? "translate-y-[calc(100%+24px)] opacity-0 pointer-events-none"
@@ -301,35 +306,21 @@ export default function CassettePlayer() {
 
                 <div className="mt-3 hidden rounded-md border border-black/50 bg-[#191713] px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),inset_0_-10px_24px_rgba(0,0,0,0.26)] md:block">
                   <div className="grid grid-cols-[58px,1fr,58px] items-center gap-3">
-                    <CassetteReel active={isPlaying} />
+                    <CassetteReel active={isPlaying && !isBuffering} />
                     <div className="min-w-0">
                       <div className="flex items-center justify-between gap-3 font-mono-tech text-[0.58rem] tracking-[2px] text-[#e2d7bc]/65">
                         <span>
-                          {allQueueLoading
+                          {status || (allQueueLoading
                             ? "LOADING ALL TAPES"
-                            : "TAPE POSITION"}
+                            : "TAPE POSITION")}
                         </span>
                         <span>
                           {formatTime(currentTime)} / {formatTime(duration)}
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        aria-label="Seek track"
-                        onClick={handleSeek}
-                        onPointerDown={handleSeekPointerDown}
-                        onPointerMove={handleSeekPointerMove}
-                        onPointerUp={handleSeekPointerEnd}
-                        onPointerCancel={handleSeekPointerEnd}
-                        className="mt-2 h-2 w-full touch-none border border-black/50 bg-black/60 text-left"
-                      >
-                        <span
-                          className="block h-full bg-gradient-to-r from-primary via-[#d7d0b8] to-accent"
-                          style={{ width: `${visibleProgress}%` }}
-                        />
-                      </button>
+                      <SeekBar key={currentTrack.audio} {...seekProps} />
                     </div>
-                    <CassetteReel active={isPlaying} />
+                    <CassetteReel active={isPlaying && !isBuffering} />
                   </div>
                 </div>
               </div>
@@ -454,26 +445,12 @@ export default function CassettePlayer() {
               </ControlGroup>
             </div>
 
-            <button
-              type="button"
-              aria-label="Seek track"
-              onClick={handleSeek}
-              onPointerDown={handleSeekPointerDown}
-              onPointerMove={handleSeekPointerMove}
-              onPointerUp={handleSeekPointerEnd}
-              onPointerCancel={handleSeekPointerEnd}
-              className="mt-3 h-2 w-full touch-none border border-black/50 bg-black/70 text-left md:hidden"
-            >
-              <span
-                className="block h-full bg-gradient-to-r from-primary via-[#d7d0b8] to-accent"
-                style={{ width: `${visibleProgress}%` }}
-              />
-            </button>
+            <SeekBar key={currentTrack.audio} {...seekProps} mobile />
 
             <div className="mt-1 flex justify-between font-mono-tech text-[0.58rem] tracking-[1.5px] text-white/40 md:hidden">
               <span>{formatTime(currentTime)}</span>
               <span>
-                {allQueueLoading ? "LOADING ALL" : formatTime(duration)}
+                {status || (allQueueLoading ? "LOADING ALL" : formatTime(duration))}
               </span>
             </div>
           </div>

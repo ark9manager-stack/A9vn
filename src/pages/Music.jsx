@@ -9,7 +9,19 @@ import AlbumDeck from "../components/Music/AlbumDeck";
 // ── sub-components ────────────────────────────────────────────────
 
 function LoadingState() {
-  return <p className="text-center text-gray-300 mt-10">Đang tải album...</p>;
+  return (
+    <div role="status" className="music-grid-wrap">
+      <span className="sr-only">Đang tải album...</span>
+      <div className="music-grid" aria-hidden="true">
+        {Array.from({ length: 10 }, (_, index) => (
+          <div
+            key={index}
+            className="w-full rounded-lg border border-white/10 bg-white/[0.04] motion-safe:animate-pulse max-sm:h-[88px] max-sm:[&:nth-child(n+6)]:hidden sm:aspect-square"
+          />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function ErrorState({ message }) {

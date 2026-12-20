@@ -1,41 +1,34 @@
 import { useEffect, useState } from "react";
 
 export function useMusic(albumId) {
-  const [songs, setSongs] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
-    let cancelled = false;
-
-    // chưa chọn album -> không load songs
-    if (!albumId) {
-      setSongs([]);
-      setLoading(false);
-      setError(null);
-      return;
-    }
+    if (!albumId) return;
+    const controller = new AbortController();
+    const { signal } = controller;
 
     (async () => {
       try {
-        setLoading(true);
         const res = await fetch(
           `/api/songs?albumId=${encodeURIComponent(albumId)}`,
+          { signal },
         );
         if (!res.ok) throw new Error(`Fetch songs failed: ${res.status}`);
         const json = await res.json();
-        if (!cancelled) setSongs(json?.songs ?? []);
-      } catch (e) {
-        if (!cancelled) setError(e.message);
-      } finally {
-        if (!cancelled) setLoading(false);
+        if (!signal.aborted) setResult({ albumId, songs: json?.songs ?? [] });
+      } catch (error) {
+        if (!signal.aborted) setResult({ albumId, error: error.message });
       }
     })();
 
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [albumId]);
 
-  return { songs, loading, error };
+  const current = result?.albumId === albumId ? result : null;
+  return {
+    songs: current?.songs ?? [],
+    loading: Boolean(albumId && !current),
+    error: current?.error ?? null,
+  };
 }

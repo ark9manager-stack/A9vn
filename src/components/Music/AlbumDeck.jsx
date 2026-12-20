@@ -22,9 +22,14 @@ function TrackState({ loading, error }) {
 
   if (loading) {
     return (
-      <div className="flex items-center gap-3 border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-white/55">
-        <Loader2 size={16} className="animate-spin text-primary" />
-        Dang tai playlist...
+      <div role="status" className="space-y-2">
+        <div className="flex items-center gap-3 border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-white/55">
+          <Loader2 size={16} className="animate-spin text-primary" />
+          Dang tai playlist...
+        </div>
+        {[0, 1, 2].map((index) => (
+          <div key={index} aria-hidden="true" className="h-16 border border-white/10 bg-white/[0.03] motion-safe:animate-pulse" />
+        ))}
       </div>
     );
   }
@@ -113,7 +118,7 @@ const AlbumDeck = ({
                   {albumName}
                 </h2>
                 <div className="mt-3 flex items-center gap-3 border-t border-white/12 pt-3 font-mono-tech text-[0.62rem] uppercase tracking-[2px] text-white/45">
-                  <span>{playlist.length} tracks</span>
+                  <span>{loading || error ? "—" : playlist.length} tracks</span>
                   <span className="h-1 w-1 rounded-full bg-primary/70" />
                   <span>Side A</span>
                 </div>
