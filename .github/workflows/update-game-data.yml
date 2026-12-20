@@ -1,0 +1,57 @@
+name: Update CN and EN game data
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-game-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/src/data/
+            /src/data/**/*_vn.json
+            /src/data/enemies/
+            /src/data/ArknightsGamedata
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate CN and EN and stage the new revision
+        id: data
+        run: |
+          npm run data:update
+          if git diff --cached --quiet; then
+            echo "Already up to date" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build website and SEO pages
+        if: steps.data.outputs.changed == 'true'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm run data:check
+      - name: Publish only the two revision references
+        if: steps.data.outputs.changed == 'true'
+        run: |
+          git diff --cached --name-only | diff -u <(printf '%s\n' src/config/gameDataRevision.js src/data/ArknightsGamedata) -
+          revision=$(git rev-parse :src/data/ArknightsGamedata)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update CN and EN data to $revision"
+          git push origin HEAD:refs/heads/main
+          echo "Updated CN and EN to $revision" >> "$GITHUB_STEP_SUMMARY"

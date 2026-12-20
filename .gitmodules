@@ -1,0 +1,5 @@
+[submodule "src/data/ArknightsGamedata"]
+    path = src/data/ArknightsGamedata
+    url = https://github.com/ArknightsAssets/ArknightsGamedata.git
+    branch = master
+    update = none
