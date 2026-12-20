@@ -1,253 +1,87 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { FaFilter } from "react-icons/fa";
-import { CLASSES } from "../../config/operatorConfig";
-import { useOperatorFilter } from "../../hooks/useOperatorFilter";
-import { professionIconUrl } from "../../utils/operatorUtils";
+import { X } from "lucide-react";
+import { CLASSES, RARITY_ORDER } from "../../config/operatorConfig";
+import { emptyFilters, filterOperators, toggleFilter } from "../../hooks/useOperatorFilter";
+import { professionIconUrl, subProfIconUrl, subProfLabel } from "../../utils/operatorUtils";
+import { useScrollLock } from "../../hooks/useScrollLock";
 
-const OperatorFilter = ({ onFilterChange, operators, className = "" }) => {
-  const [activeClasses, setActiveClasses] = useState([]);
-  const [activeSubclasses, setActiveSubclasses] = useState([]);
-  const [tags, setTags] = useState([]);
-  const [positions, setPositions] = useState([]);
-  const [search, setSearch] = useState("");
-  const [showFilter, setShowFilter] = useState(false);
+function FilterPanel({ value, operators, onFilterChange, close }) {
+  const [draft, setDraft] = useState(value);
+  useScrollLock(true);
+  const count = filterOperators(operators, draft).length;
+  const tags = useMemo(() => [...new Set(operators.flatMap(op => op.tagList).filter(Boolean))].sort(), [operators]);
+  const branches = [...new Set(operators
+    .filter(op => draft.class.includes(op.profession))
+    .map(op => op.subProfession).filter(Boolean))]
+    .sort((a, b) => subProfLabel(a).localeCompare(subProfLabel(b)));
 
-  const emitFilterChange = (patch = {}) => {
-    onFilterChange?.({
-      class: activeClasses,
-      subclasses: activeSubclasses,
-      tags,
-      position: positions,
-      search,
-      ...patch,
-    });
-  };
-
-  const handleSearchChange = (nextSearch) => {
-    setSearch(nextSearch);
-    emitFilterChange({ search: nextSearch });
-  };
-
-  const { availableSubclasses } = useOperatorFilter({
-    operators,
-    activeClass: activeClasses,
-    activeSubClass: activeSubclasses,
-    tags,
-    position: positions,
-    search,
-  });
-
-  const handleClassClick = (cls) => {
-    setActiveClasses((prev) => {
-      const found = prev.includes(cls);
-      const next = found ? prev.filter((c) => c !== cls) : [...prev, cls];
-
-      setActiveSubclasses((prevSub) =>
-        prevSub.filter((sub) =>
-          operators.some(
-            (op) =>
-              next.includes(op.profession) && (op.subProfession || "") === sub,
-          ),
-        ),
-      );
-
-      return next;
-    });
-  };
-
-  const panelRef = useRef();
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (panelRef.current && !panelRef.current.contains(e.target)) {
-        setShowFilter(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const handleSubclassClick = (subclass) => {
-    setActiveSubclasses((prev) =>
-      prev.includes(subclass)
-        ? prev.filter((sub) => sub !== subclass)
-        : [...prev, subclass],
+  function group(title, field, choices, format = x => x, icon) {
+    return (
+      <fieldset>
+        <legend className="mb-2 text-xs font-semibold tracking-wider text-gray-300">{title}</legend>
+        <div className="flex flex-wrap gap-1.5">
+          {choices.map(item => (
+            <button key={item} aria-pressed={draft[field].includes(item)}
+              onClick={() => setDraft(toggleFilter(draft, field, item, operators))}
+              className={`flex min-h-10 items-center gap-1 rounded-md px-2.5 text-xs transition sm:min-h-9 ${draft[field].includes(item) ? "ak-steel-btn-active" : "ak-steel-btn-idle"}`}>
+              {icon && <img src={icon(item)} alt="" className="size-5 object-contain" />}
+              {format(item)}
+            </button>
+          ))}
+        </div>
+      </fieldset>
     );
-  };
-
-  const handleReset = () => {
-    setActiveClasses([]);
-    setActiveSubclasses([]);
-    setTags([]);
-    setPositions([]);
-    setSearch("");
-
-    onFilterChange?.({
-      class: [],
-      subclasses: [],
-      tags: [],
-      position: [],
-      search: "",
-    });
-  };
-
-  const handleApply = () => {
-    emitFilterChange();
-    setShowFilter(false);
-  };
+  }
 
   return (
-    <div className={`relative min-w-0 ${className}`}>
-      {/* ===== TOP BAR ===== */}
-      <div className="flex items-center justify-end gap-2">
-        <div className="relative min-w-0 flex-1 md:w-72 md:flex-none">
-          <input
-            value={search}
-            onChange={(e) => handleSearchChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                handleApply();
-              }
-            }}
-            placeholder="Search operators..."
-            className="w-full pl-3 pr-3 py-2 rounded-md bg-black/50 border border-white/10 text-sm text-white placeholder-gray-100 focus:outline-none focus:border-blue-400"
-          />
-        </div>
-
-        {/* Toggle Filter */}
-        <button
-          onClick={() => setShowFilter(!showFilter)}
-          className={`p-2.5 rounded-md border transition
-          ${
-            showFilter
-              ? "bg-blue-500/30 border-blue-400"
-              : "bg-black/50 border-white/10 hover:bg-white/10"
-          }
-        `}
-        >
-          <FaFilter size={14} />
-        </button>
+    <div className="flex max-h-[90dvh] flex-col sm:max-h-[calc(100dvh-165px)]">
+      <div className="relative flex min-h-[53px] items-center justify-center border-b border-white/10 px-14 py-2">
+        <h2 className="font-semibold">Bộ lọc</h2>
+        <button aria-label="Đóng bộ lọc" className="absolute right-4 p-2" onClick={close}><X size={20} /></button>
       </div>
-
-      {/* ===== FILTER PANEL ===== */}
-      {showFilter && (
-        <div className="w-full">
-          <div
-            ref={panelRef}
-            className="absolute right-0 top-full mt-3 w-full min-w-72 md:w-[72rem] 
-    p-4 rounded-lg border border-white/10 
-    bg-black/80 backdrop-blur-md 
-    space-y-4 shadow-2xl z-50 animate-fade-in"
-          >
-            {/* ===== CLASS ===== */}
-            <div>
-              <p className="text-xs text-gray-400 mb-2">Class</p>
-              <div className="flex flex-wrap gap-2">
-                {CLASSES.map((cls) => (
-                  <button
-                    key={cls.value}
-                    onClick={() => handleClassClick(cls.value)}
-                    className={`p-2 rounded-md w-19 flex items-center text-xs border transition
-                  ${
-                    activeClasses.includes(cls.value)
-                      ? "bg-blue-500/30 border-blue-400 text-white gap-1"
-                      : "bg-white/5 border-white/10 hover:bg-white/10 gap-1"
-                  }
-                `}
-                  >
-                    <img
-                      src={professionIconUrl(cls.value)}
-                      className="w-6 h-6 object-contain"
-                    />
-                    <span className="text-xs text-gray-300 mt-1">
-                      {cls.label}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* ===== SUBCLASS ===== */}
-            {activeClasses.length > 0 &&
-              (availableSubclasses?.length ?? 0) > 0 && (
-                <div>
-                  <p className="text-xs text-gray-400 mb-2">Subclass</p>
-                  <div className="flex flex-wrap gap-2">
-                    {availableSubclasses.map((sub) => (
-                      <button
-                        key={sub.id}
-                        onClick={() => handleSubclassClick(sub.id)}
-                        className={`p-2 rounded-md w-19 flex items-center text-xs border transition
-                    ${
-                      activeSubclasses.includes(sub.id)
-                        ? "bg-blue-500/30 border-blue-400 gap-1"
-                        : "bg-white/5 border-white/10 hover:bg-white/10 gap-1"
-                    }
-                  `}
-                      >
-                        <img
-                          src={sub.icon}
-                          alt={sub.label}
-                          className="w-6 h-6 object-contain"
-                        />
-                        <span className="text-xs text-gray-300 mt-1">
-                          {sub.label}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-            {/* ===== POSITION ===== */}
-            <div>
-              <p className="text-xs text-gray-400 mb-2">Position</p>
-              <div className="flex gap-2">
-                {["MELEE", "RANGED"].map((pos) => (
-                  <button
-                    key={pos}
-                    onClick={() =>
-                      setPositions((prev) =>
-                        prev.includes(pos)
-                          ? prev.filter((p) => p !== pos)
-                          : [...prev, pos],
-                      )
-                    }
-                    className={`px-3 py-1 rounded-md text-xs border transition
-                  ${
-                    positions.includes(pos)
-                      ? "bg-blue-500/30 border-blue-400"
-                      : "bg-white/5 border-white/10 hover:bg-white/10"
-                  }
-                `}
-                  >
-                    {pos}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* ===== ACTION ===== */}
-            <div className="flex justify-end gap-2 pt-2 border-t border-white/10">
-              <button
-                onClick={handleApply}
-                className="px-3 py-1 text-sm rounded bg-blue-500/80 hover:bg-blue-500"
-              >
-                Apply
-              </button>
-              <button
-                onClick={handleReset}
-                className="text-xs px-2 py-1 rounded bg-black/70 border border-white/10 hover:bg-white/10"
-              >
-                Clear
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <div className="space-y-5 overflow-y-auto overscroll-contain p-4">
+        {group("Rarity", "rarity", RARITY_ORDER, n => <>{n} <span className="text-amber-300">★</span></>)}
+        {group("Class", "class", CLASSES.map(c => c.value), id => CLASSES.find(c => c.value === id).label, professionIconUrl)}
+        {branches.length > 0 && group("Branch", "subclasses", branches, id => subProfLabel(id), subProfIconUrl)}
+        {group("Position", "position", ["MELEE", "RANGED"], id => id === "MELEE" ? "Cận chiến" : "Tầm xa")}
+        {group("Tags", "tags", tags)}
+      </div>
+      <div className="flex items-center justify-end gap-2 border-t border-white/10 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-sm">
+        <button className="min-h-10 rounded bg-blue-500/80 px-3 py-1 hover:bg-blue-500 sm:min-h-7"
+          onClick={() => { onFilterChange(draft); close(); }}>Áp dụng ({count})</button>
+        <button className="min-h-10 rounded border border-white/10 bg-black/70 px-2 py-1 text-xs hover:bg-white/10 sm:min-h-7"
+          onClick={() => setDraft({ ...draft, ...emptyFilters })}>Xóa bộ lọc</button>
+      </div>
     </div>
   );
-};
+}
 
-export default OperatorFilter;
+export default function OperatorFilter({ operators, value, onFilterChange }) {
+  const dialog = useRef(null);
+  const [open, setOpen] = useState(false);
+  const active = Object.keys(emptyFilters).reduce((n, key) => n + value[key].length, 0);
+  return (
+    <div className="flex min-w-0 items-center gap-2 lg:w-60 xl:w-[332px]">
+      <div className="relative min-w-0 flex-1">
+        <input aria-label="Tìm Operator" value={value.search}
+          onChange={e => onFilterChange({ ...value, search: e.target.value })}
+          placeholder="Search operators..."
+          className="h-11 w-full rounded-md border border-white/10 bg-black/50 pl-3 pr-9 text-base text-white placeholder:text-gray-100 focus:border-blue-400 focus:outline-none sm:h-[38px] sm:text-sm" />
+        {value.search && <button aria-label="Xóa tìm kiếm" onClick={() => onFilterChange({ ...value, search: "" })}
+          className="absolute right-0 top-1/2 -translate-y-1/2 p-2"><X size={18} /></button>}
+      </div>
+      <button aria-label="Bộ lọc" aria-haspopup="dialog" aria-expanded={open}
+        onClick={() => { setOpen(true); dialog.current.showModal(); }}
+        className="relative grid size-11 shrink-0 place-items-center rounded-md border border-white/10 bg-black/50 hover:bg-white/10 sm:size-9">
+        <FaFilter size={14} />
+        {active > 0 && <span className="absolute -right-1 -top-1 min-w-5 rounded-full ak-steel-btn-active text-xs font-bold leading-5">{active}</span>}
+      </button>
+      <dialog ref={dialog} aria-label="Bộ lọc" onClose={() => setOpen(false)}
+        onClick={e => { if (e.target === e.currentTarget) dialog.current.close(); }}
+        className="m-auto mb-0 max-h-none w-full max-w-none rounded-t-xl border border-white/10 bg-black/[0.85] p-0 text-white shadow-2xl backdrop-blur-md backdrop:bg-black/50 sm:mb-auto sm:mt-[148px] sm:w-[calc(100%-4rem)] sm:max-w-6xl sm:rounded-lg sm:backdrop:bg-transparent">
+        {open && <FilterPanel value={value} operators={operators} onFilterChange={onFilterChange} close={() => dialog.current.close()} />}
+      </dialog>
+    </div>
+  );
+}

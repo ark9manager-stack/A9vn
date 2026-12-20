@@ -4,6 +4,7 @@ import {
   getOperatorCharId,
 } from "../../utils/operatorAvatar";
 import {
+  getRarityTier,
   professionLabel,
   subProfIconUrl,
   subProfLabel,
@@ -18,34 +19,10 @@ const rarityBorderMap = {
   0: "border-gray-400",
 };
 
-// Chuẩn hóa rarity về index 0..5 để dùng cho border + tier
-function normalizeRarityIndex(rarity) {
-  if (rarity == null) return null;
-
-  if (typeof rarity === "number" && Number.isFinite(rarity)) {
-    if (rarity >= 0 && rarity <= 5) return rarity;
-    if (rarity >= 1 && rarity <= 6) return rarity - 1;
-    return null;
-  }
-
-  const s = String(rarity).trim().toUpperCase();
-  const m = s.match(/TIER_(\d+)/) || s.match(/(\d+)/);
-  if (!m) return null;
-
-  const tier = Number(m[1] ?? m[0]);
-  if (!Number.isFinite(tier)) return null;
-
-  const idx = tier - 1;
-  if (idx < 0 || idx > 5) return null;
-  return idx;
-}
-
 const OperatorCard = ({ operator, onClick }) => {
-  const rarityIdx = useMemo(
-    () => normalizeRarityIndex(operator?.rarity),
-    [operator?.rarity],
-  );
-  const tier = rarityIdx != null ? rarityIdx + 1 : "?";
+  const tier = getRarityTier(operator.rarity);
+  const rarityIdx = tier - 1;
+  const [loaded, setLoaded] = useState("");
   const rarityClass = rarityBorderMap[rarityIdx] || "border-gray-400";
 
   const charId = useMemo(() => getOperatorCharId(operator), [operator]);
@@ -71,6 +48,13 @@ const OperatorCard = ({ operator, onClick }) => {
     setAvatarIdx(0);
   }, [avatarCandidatesKey]);
 
+  const nameRef = React.useRef(null);
+  const [showName, setShowName] = useState(false);
+  const revealName = () => {
+    const el = nameRef.current;
+    setShowName(el && el.scrollWidth > el.clientWidth);
+  };
+
   const imgSrc = avatarCandidates[avatarIdx] || "";
 
   const handleImgError = () => {
@@ -84,18 +68,33 @@ const OperatorCard = ({ operator, onClick }) => {
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label={operator.name + ", " + tier + "★, " + professionLabel(operator.profession)}
+      onFocus={revealName}
+      onBlur={() => setShowName(false)}
+      onMouseEnter={revealName}
+      onMouseLeave={() => setShowName(false)}
+      onKeyDown={event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onClick?.(operator);
+        }
+      }}
       onClick={() => onClick?.(operator)}
-      className="group cursor-pointer p-1 sm:p-2 transition hover:scale-[1.05]"
+      className="group min-w-0 cursor-pointer p-1 sm:p-2 transition hover:scale-[1.05]"
     >
       {/* ===== CARD ===== */}
-      <div className="ark-card p-2 text-center">
+      <div className="ark-card relative p-2 text-center">
         {/* ===== AVATAR ===== */}
         <div
-          className={`relative mx-auto mb-2 rounded-md overflow-hidden border ${rarityClass} w-18 h-18 sm:w-20 sm:h-20`}
+          className={`relative mx-auto mb-2 rounded-md overflow-hidden border ${rarityClass} aspect-square w-full max-w-20`}
         >
+          {imgSrc && loaded !== imgSrc && <div aria-hidden="true" className="absolute inset-0 bg-white/10 motion-safe:animate-pulse" />}
           {imgSrc ? (
             <img
               src={imgSrc}
+              onLoad={() => setLoaded(imgSrc)}
               alt={operator?.name || ""}
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
               loading="lazy"
@@ -103,7 +102,7 @@ const OperatorCard = ({ operator, onClick }) => {
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center text-[10px] text-gray-400 bg-black/30">
-              Lost
+              Thiếu ảnh
             </div>
           )}
 
@@ -123,15 +122,20 @@ const OperatorCard = ({ operator, onClick }) => {
         </div>
 
         {/* ===== NAME ===== */}
-        <h3 className="text-xs font-semibold text-white truncate">
+        <h3 ref={nameRef} className={`truncate text-xs font-semibold text-white ${showName ? "invisible" : ""}`}>
           {operator?.name}
         </h3>
+        {showName && (
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 [background:inherit] px-1 pt-1 pb-[38px] text-xs font-semibold leading-4 text-white [overflow-wrap:anywhere]">
+            {operator.name}
+          </span>
+        )}
 
         {/* ===== RARITY ===== */}
-        <p className="text-[10px] text-yellow-400">{"★".repeat(tier)}</p>
+        <p className="relative text-[10px] text-yellow-400">{"★".repeat(tier)}</p>
 
         {/* ===== CLASS TEXT ===== */}
-        <p className="text-[10px] text-gray-400">
+        <p className="relative text-[10px] text-gray-400">
           {professionLabel(operator?.profession)}
         </p>
       </div>

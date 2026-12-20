@@ -1,0 +1,36 @@
+.artwork-mouse-hint {
+  display: none;
+}
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .artwork-mouse-hint {
+    display: block;
+  }
+}
+.artwork-zoom {
+  appearance: none;
+  width: min(180px, 50vw);
+  min-width: 0;
+  height: 44px;
+  cursor: ew-resize;
+  background: linear-gradient(#999, #999) center / 100% 24px no-repeat;
+  touch-action: none;
+}
+.artwork-zoom::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: #333;
+}
+.artwork-zoom::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: #333;
+  border: none;
+  border-radius: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .artwork-canvas {
+    transition: transform 110ms ease-out;
+  }
+}
+

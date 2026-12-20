@@ -2381,6 +2381,9 @@ export default function SkillsSection(props) {
   const currentSpCost = currentSkillLevel?.spData?.spCost;
 
   const selectedUpgradeInfo = React.useMemo(() => {
+    const materials = items => Array.isArray(items)
+      ? items.filter(item => item?.type === "MATERIAL" && item.id && Number(item.count) > 0)
+      : [];
     const allSkillLvlup = Array.isArray(charData?.allSkillLvlup)
       ? charData.allSkillLvlup
       : [];
@@ -2395,10 +2398,10 @@ export default function SkillsSection(props) {
       const row = allSkillLvlup?.[lv - 2] || null;
       if (!row) return null;
 
-      const costs = Array.isArray(row?.lvlUpCost) ? row.lvlUpCost : [];
+      const costs = materials(row.lvlUpCost);
       const unlockCond = row?.unlockCond || null;
 
-      if (!unlockCond && costs.length === 0) return null;
+      if (!costs.length) return null;
 
       return {
         label: `Lv ${lv - 1} → ${lv}`,
@@ -2412,11 +2415,11 @@ export default function SkillsSection(props) {
     const row = masteryConds?.[m - 1] || null;
     if (!row) return null;
 
-    const costs = Array.isArray(row?.levelUpCost) ? row.levelUpCost : [];
+    const costs = materials(row.levelUpCost);
     const unlockCond = row?.unlockCond || null;
-    const time = row?.lvlUpTime != null ? formatHMS(row.lvlUpTime) : null;
+    const time = Number(row.lvlUpTime) > 0 ? formatHMS(row.lvlUpTime) : null;
 
-    if (!unlockCond && !time && costs.length === 0) return null;
+    if (!costs.length) return null;
 
     return {
       label: `Lv 7 Mastery ${m}`,
@@ -2954,19 +2957,13 @@ export default function SkillsSection(props) {
                   </div>
 
                   <div className="flex flex-wrap items-start justify-start gap-y-2 gap-x-1.5 sm:gap-x-2">
-                    {Array.isArray(selectedUpgradeInfo.costs)
-                      ? selectedUpgradeInfo.costs.map((c, j) =>
-                          c?.type === "MATERIAL" &&
-                          c?.id &&
-                          Number(c?.count) > 0 ? (
-                            <MaterialIcon
-                              key={`${c.id}-${selectedSkillId}-${safeSkillLevelIdx}-${j}`}
-                              itemId={c.id}
-                              count={c.count}
-                            />
-                          ) : null,
-                        )
-                      : null}
+                    {selectedUpgradeInfo.costs.map((c, j) => (
+                      <MaterialIcon
+                        key={`${c.id}-${selectedSkillId}-${safeSkillLevelIdx}-${j}`}
+                        itemId={c.id}
+                        count={c.count}
+                      />
+                    ))}
                   </div>
                 </div>
               ) : null}

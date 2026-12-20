@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import OperatorCard from "../components/Operator/OperatorCard";
 import OperatorModal from "../components/Operator/OperatorModal";
 import { useOperators } from "../hooks/useOperators";
-import { useOperatorFilter } from "../hooks/useOperatorFilter";
+import { emptyFilters, toggleFilter, useOperatorFilter } from "../hooks/useOperatorFilter";
 import OperatorFilter from "../components/Operator/OperatorFilter";
 import { resetScrollLock } from "../hooks/useScrollLock";
 import { CLASSES } from "../config/operatorConfig";
@@ -27,13 +27,9 @@ function isOperatorRouteMatch(operator, routeId) {
 const Operator = () => {
   const navigate = useNavigate();
   const [appliedFilter, setAppliedFilter] = useState({
-    class: [],
-    subclasses: [],
-    tags: [],
-    position: [],
-    search: "",
+    ...emptyFilters, search: "",
   });
-  const { operators, selectedOperator, setSelectedOperator } = useOperators();
+  const { operators, loading, error, retry, selectedOperator, setSelectedOperator } = useOperators();
   const listScrollRef = useRef(null);
   const savedScrollRef = useRef({ windowY: 0, listY: 0 });
 
@@ -60,14 +56,8 @@ const Operator = () => {
     [operatorIdFromUrl],
   );
 
-  const { filteredOperators } = useOperatorFilter({
-    operators,
-    activeClass: appliedFilter.class,
-    activeSubClass: appliedFilter.subclasses,
-    tags: appliedFilter.tags,
-    position: appliedFilter.position,
-    search: appliedFilter.search,
-  });
+  const filteredOperators = useOperatorFilter(operators, appliedFilter);
+  const hasFilters = Object.keys(emptyFilters).some(key => appliedFilter[key].length);
 
   const modalOperator = useMemo(() => {
     if (!routeOperatorKey) return null;
@@ -75,25 +65,6 @@ const Operator = () => {
       ? selectedOperator
       : null;
   }, [routeOperatorKey, selectedOperator]);
-
-  const updateAppliedFilter = (patch) => {
-    setAppliedFilter((prev) => ({ ...prev, ...patch }));
-  };
-
-  const handleQuickProfessionClick = (profession) => {
-    setAppliedFilter((prev) => {
-      const current = Array.isArray(prev.class) ? prev.class : [];
-      const nextClasses = current.includes(profession)
-        ? current.filter((item) => item !== profession)
-        : [...current, profession];
-
-      return {
-        ...prev,
-        class: nextClasses,
-        subclasses: [],
-      };
-    });
-  };
 
   useLayoutEffect(() => {
     if (!routeOperatorKey) {
@@ -150,20 +121,21 @@ const Operator = () => {
   return (
     <div id="operator" className="flex min-h-[calc(100vh-104px)] flex-col">
       <div className="w-full">
-        <div className="mx-auto flex w-full max-w-7xl flex-col px-4 md:px-8 lg:px-16">
-          <div className="mb-3 grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <div className="mx-auto flex w-full max-w-7xl flex-col px-4 md:px-8 xl:px-16">
+          <div className="mb-3 grid w-full grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] items-center gap-3 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
             <h1 className="font-bold text-3xl md:text-4xl lg:text-1xl bg-gradient-to-r from-white to-blue-400 bg-clip-text text-transparent">
               Operator
             </h1>
 
-            <div className="hidden min-w-0 items-center justify-center gap-1.5 lg:flex">
+            <div className="hidden min-w-0 items-center justify-center gap-1 lg:flex xl:gap-1.5">
               {CLASSES.map((cls) => {
                 const isActive = appliedFilter.class.includes(cls.value);
                 return (
                   <button
                     key={cls.value}
                     type="button"
-                    onClick={() => handleQuickProfessionClick(cls.value)}
+                    aria-pressed={isActive}
+                    onClick={() => setAppliedFilter(toggleFilter(appliedFilter, "class", cls.value, operators))}
                     className={`flex w-[58px] flex-col items-center justify-center rounded-md border px-1 py-1.5 text-[10px] leading-tight transition ${
                       isActive
                         ? "border-blue-400 bg-blue-500/30 text-white"
@@ -173,7 +145,7 @@ const Operator = () => {
                   >
                     <img
                       src={professionIconUrl(cls.value)}
-                      alt={cls.label}
+                      alt=""
                       className="h-7 w-7 object-contain"
                       loading="lazy"
                       draggable={false}
@@ -185,22 +157,34 @@ const Operator = () => {
             </div>
 
             <OperatorFilter
-              className="min-w-0 justify-self-end"
               operators={operators}
               value={appliedFilter}
-              onFilterChange={(filterData) => {
-                updateAppliedFilter(filterData);
-              }}
+              onFilterChange={setAppliedFilter}
             />
           </div>
 
-          <div className="w-full border-t border-gray-600 my-1" />
+          {!loading && !error && (
+            <div className="flex min-h-6 items-center gap-3 border-t border-gray-600 pt-1 text-xs text-gray-400">
+              <span role="status"><strong className="text-gray-200">{filteredOperators.length}</strong> / {operators.length} Operator</span>
+              {hasFilters && <button className="ml-auto text-gray-200 hover:underline" onClick={() => setAppliedFilter({ ...appliedFilter, ...emptyFilters })}>Xóa bộ lọc</button>}
+            </div>
+          )}
 
           <div className="fullpage-section">
             <div ref={listScrollRef} className="w-full flex-1 overflow-y-auto overflow-x-hidden p-2">
-              {filteredOperators.length === 0 ? (
-                <div className="w-full text-center text-gray-300 py-20">
-                  Đang tải danh sách
+              {loading ? (
+                <div role="status" className="py-20 text-center motion-safe:animate-pulse">Đang tải danh sách...</div>
+              ) : error ? (
+                <div role="alert" className="py-20 text-center">
+                  Không tải được danh sách Operator.
+                  <button className="mx-auto mt-4 block ak-steel-btn-idle rounded-md px-5 py-3" onClick={() => retry()}>Thử lại</button>
+                </div>
+              ) : filteredOperators.length === 0 ? (
+                <div className="py-16 text-center">
+                  <h2 className="text-xl font-bold">Không tìm thấy Operator phù hợp</h2>
+                  <p className="mt-2 text-sm text-gray-400">Thử một tên khác hoặc bớt điều kiện lọc.</p>
+                  <button className="mt-5 ak-steel-btn-idle rounded-md px-5 py-3"
+                    onClick={() => setAppliedFilter({ ...emptyFilters, search: "" })}>Đặt lại tất cả</button>
                 </div>
               ) : (
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-9 gap-0">

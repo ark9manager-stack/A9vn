@@ -1,134 +1,55 @@
 import { useMemo } from "react";
-import {
-  getRarityTier,
-  rarityRank,
-  getIdWebNumber,
-  subProfIconUrl,
-  subProfLabel,
-} from "../utils/operatorUtils";
+import { getRarityTier, rarityRank, getIdWebNumber } from "../utils/operatorUtils";
 
-function normalizeTextForSearch(value) {
-  return String(value || "").trim().toLowerCase();
+export const emptyFilters = {
+  class: [], subclasses: [], rarity: [], position: [], tags: [],
+};
+
+export function toggleFilter(value, field, item, operators) {
+  const current = value[field];
+  const next = current.includes(item)
+    ? current.filter(x => x !== item)
+    : [...current, item];
+  const result = { ...value, [field]: next };
+  if (field === "class") {
+    result.subclasses = value.subclasses.filter(branch =>
+      operators.some(op => next.includes(op.profession) && op.subProfession === branch),
+    );
+  }
+  return result;
 }
 
-function normalizeCharIdForSearch(value) {
-  return normalizeTextForSearch(value).replace(/^char_?/, "");
+function normalize(value) {
+  return String(value ?? "").toLowerCase().normalize("NFD")
+    .replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/[^\p{L}\p{N}]/gu, "");
 }
 
-export function useOperatorFilter({
-  operators,
-  activeClass,
-  activeSubClass,
-  tags,
-  position,
-  search,
-}) {
-  const activeClasses = useMemo(
-    () =>
-      Array.isArray(activeClass)
-        ? activeClass
-        : activeClass
-          ? [activeClass]
-          : [],
-    [activeClass],
+function matches(options, value) {
+  return !options.length || options.includes(value);
+}
+
+export function filterOperators(operators, filter) {
+  const query = normalize(filter.search);
+  return operators.filter(op =>
+    matches(filter.class, op.profession) &&
+    matches(filter.subclasses, op.subProfession) &&
+    matches(filter.position, op.position) &&
+    matches(filter.rarity, getRarityTier(op.rarity)) &&
+    (!filter.tags.length || filter.tags.some(tag => op.tagList.includes(tag))) &&
+    (!query || [op.name, op.nameRaw, op.appellation, op.id, op.displayNumber]
+      .some(text => normalize(text).includes(query)) || String(op.idweb ?? "") === query)
   );
+}
 
-  const activeSubclasses = useMemo(
-    () =>
-      Array.isArray(activeSubClass)
-        ? activeSubClass
-        : activeSubClass
-          ? [activeSubClass]
-          : [],
-    [activeSubClass],
-  );
-
-  const activePositions = useMemo(
-    () => (Array.isArray(position) ? position : position ? [position] : []),
-    [position],
-  );
-
-  const availableSubclasses = useMemo(() => {
-    if (activeClasses.length === 0) return [];
-
-    const set = new Set();
-
-    operators.forEach((op) => {
-      if (op.profession === "TRAP" || op.profession === "TOKEN") return;
-      if (!activeClasses.includes(op.profession)) return;
-      if (op.subProfession) set.add(op.subProfession);
-    });
-
-    return Array.from(set)
-      .map((id) => ({
-        id,
-        icon: subProfIconUrl(id),
-        label: subProfLabel(id),
-      }))
-      .sort((a, b) => a.label.localeCompare(b.label));
-  }, [operators, activeClasses]);
-
-  const searchTerm = normalizeTextForSearch(search);
-  const idSearchTerm = normalizeCharIdForSearch(search);
-
-  const filteredOperators = useMemo(() => {
-    return operators
-      .filter((op) => !["TRAP", "TOKEN"].includes(op.profession))
-      .filter((op) =>
-        activeClasses.length > 0 ? activeClasses.includes(op.profession) : true,
-      )
-      .filter((op) =>
-        activeSubclasses.length > 0
-          ? activeSubclasses.includes(op.subProfession)
-          : true,
-      )
-      .filter((op) => {
-        if (!Array.isArray(tags) || tags.length === 0) return true;
-        const opTags = Array.isArray(op.tagList) ? op.tagList : [];
-        return tags.some((t) => opTags.includes(t));
-      })
-      .filter((op) =>
-        activePositions.length > 0
-          ? activePositions.includes(op.position)
-          : true,
-      )
-      .filter((op) => {
-        if (!searchTerm) return true;
-
-        const nameMatch = normalizeTextForSearch(op.name).includes(searchTerm);
-        const rawNameMatch = normalizeTextForSearch(op.nameRaw).includes(
-          searchTerm,
-        );
-        const appellationMatch = normalizeTextForSearch(
-          op.appellation,
-        ).includes(searchTerm);
-        const idForSearch = normalizeCharIdForSearch(op.id);
-        const idMatch = Boolean(idSearchTerm) && idForSearch.includes(idSearchTerm);
-
-        return nameMatch || rawNameMatch || appellationMatch || idMatch;
-      })
-      .sort((a, b) => {
-        const ra = rarityRank(getRarityTier(a.rarity));
-        const rb = rarityRank(getRarityTier(b.rarity));
-        if (ra !== rb) return ra - rb;
-
-        const ia = getIdWebNumber(a);
-        const ib = getIdWebNumber(b);
-        if (ia != null && ib != null && ia !== ib) return ib - ia;
-        if (ia != null) return -1;
-        if (ib != null) return 1;
-
-        return String(a.name).localeCompare(String(b.name));
-      });
-  }, [
-    operators,
-    activeClasses,
-    activeSubclasses,
-    activePositions,
-    tags,
-    searchTerm,
-    idSearchTerm,
-  ]);
-
-  return { availableSubclasses, filteredOperators };
+export function useOperatorFilter(operators, filter) {
+  return useMemo(() => {
+    const query = normalize(filter.search);
+    const exact = op => query && normalize(op.name) === query ? 1 : 0;
+    return filterOperators(operators, filter).sort((a, b) =>
+      exact(b) - exact(a) ||
+      rarityRank(getRarityTier(a.rarity)) - rarityRank(getRarityTier(b.rarity)) ||
+      (getIdWebNumber(b) ?? -1) - (getIdWebNumber(a) ?? -1) ||
+      String(a.name).localeCompare(String(b.name))
+    );
+  }, [operators, filter]);
 }

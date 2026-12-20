@@ -1,3 +1,6 @@
+import ArtworkViewer from "./ArtworkViewer";
+import { Maximize } from "lucide-react";
+import ArtworkDownload from "./ArtworkDownload";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import bgInform from "../../../../assets/bg_inform.webp";
 import {
@@ -21,6 +24,7 @@ const [skinTable, skinTableEn] = await Promise.all([
 
 const SP_DYN_SKINS = skinTable?.spDynSkins || {};
 const SKIN_BG_URL = bgInform;
+const artButton = "grid size-11 place-items-center rounded-sm border border-white/50 bg-black/70 text-white transition-colors hover:border-white hover:bg-black/90 md:size-[38px]";
 
 function pickDisplaySkin(obj) {
   return obj?.displaySkin || obj?.skin || obj || null;
@@ -205,25 +209,9 @@ export default function SkinsSection({ operator, className = "" }) {
   const [imgError, setImgError] = useState(false);
   const [isLoadingImg, setIsLoadingImg] = useState(false);
   const [displaySrc, setDisplaySrc] = useState(null);
-  const [loadedUrls, setLoadedUrls] = useState(() => new Set());
+  const [viewerScale, setViewerScale] = useState(null);
+  const artwork = useRef(null);
   const skipSpResetRef = useRef(false);
-
-  const markLoaded = (url) => {
-    if (!url) return;
-    setLoadedUrls((prev) => {
-      if (prev.has(url)) return prev;
-      const next = new Set(prev);
-      next.add(url);
-      return next;
-    });
-  };
-
-  useEffect(() => {
-    setLoadedUrls(new Set());
-    setDisplaySrc(null);
-    setImgError(false);
-    setIsLoadingImg(false);
-  }, [charId]);
 
   useEffect(() => {
     if (!options.length) return;
@@ -271,7 +259,7 @@ export default function SkinsSection({ operator, className = "" }) {
       return;
     }
 
-    markLoaded(primary);
+    setViewerScale(null);
     setDisplaySrc(primary);
     setIsLoadingImg(true);
   }, [effectiveUrl]);
@@ -316,45 +304,43 @@ export default function SkinsSection({ operator, className = "" }) {
         <div className="absolute inset-0 z-10 flex items-center justify-center">
           {!isLoadingImg && imgError && (
             <div className="rounded-lg bg-black/70 px-3 py-2 text-white/90 text-sm backdrop-blur">
-              Failed to load
+              Không tải được ảnh
             </div>
           )}
 
-          {Array.from(loadedUrls).map((url) => {
-            const show = !imgError && displaySrc === url;
-            return (
-              <img
-                key={url}
-                src={url}
-                alt={operator?.name || charId}
-                className="max-h-full max-w-full object-contain drop-shadow-[0_18px_40px_rgba(0,0,0,0.45)]"
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-                draggable={false}
-                style={{ display: show ? "block" : "none" }}
-                onLoad={() => {
-                  if (displaySrc === url) setIsLoadingImg(false);
-                }}
-                onError={() => {
-                  if (displaySrc !== url) return;
-                  const fallback = effectiveFallbackUrl || null;
-                  if (fallback && fallback !== url) {
-                    markLoaded(fallback);
-                    setDisplaySrc(fallback);
-                    setIsLoadingImg(true);
-                    return;
-                  }
-                  setIsLoadingImg(false);
-                  setImgError(true);
-                }}
-              />
-            );
-          })}
+          {isLoadingImg && <span role="status" className="absolute rounded bg-black/60 px-4 py-2 text-sm text-white motion-safe:animate-pulse">Đang tải ảnh...</span>}
+          {displaySrc && !imgError && (
+            <img ref={artwork} key={displaySrc} src={displaySrc} alt={operator.name || charId}
+              className="max-h-full max-w-full cursor-zoom-in object-contain drop-shadow-2xl"
+              onClick={e => {
+                if (!isLoadingImg) setViewerScale(e.detail && window.matchMedia("(hover: hover)").matches ? 1.6 : 1);
+              }}
+              fetchPriority="high" decoding="async" draggable={false}
+              onLoad={() => setIsLoadingImg(false)}
+              onError={() => {
+                if (effectiveFallbackUrl && displaySrc !== effectiveFallbackUrl) {
+                  setDisplaySrc(effectiveFallbackUrl);
+                  return;
+                }
+                setIsLoadingImg(false);
+                setImgError(true);
+              }}
+            />
+          )}
         </div>
+        {displaySrc && !isLoadingImg && !imgError && (
+          <div className="absolute left-3 top-3 z-20 flex flex-col gap-1 text-white">
+            <ArtworkDownload key={displaySrc} src={displaySrc} className={artButton} />
+            <button onClick={() => setViewerScale(1)} aria-label="Toàn màn hình"
+              className={artButton}>
+              <Maximize size={21} strokeWidth={2.6} />
+            </button>
+          </div>
+        )}
+        {viewerScale && <ArtworkViewer source={artwork.current} src={displaySrc} name={displaySkinName} initialScale={viewerScale} close={() => setViewerScale(null)} />}
 
         {/* Bottom-left: Skin name + drawer */}
-        <div className="absolute bottom-3 left-3 z-20 w-[180px] max-w-[calc(100%-24px)] rounded-xl bg-black/55 p-3 text-white backdrop-blur">
+        <div className="absolute bottom-3 left-3 z-20 w-[180px] max-w-[calc(50%-16px)] rounded-xl bg-black/55 p-3 text-white backdrop-blur">
           <div className="grid grid-cols-[24px_1fr] gap-x-2 gap-y-1">
             {/* Row 1: skin */}
             <img
@@ -393,7 +379,7 @@ export default function SkinsSection({ operator, className = "" }) {
 
         {/* Bottom-right: options */}
         {options.length > 1 && (
-          <div className="absolute right-3 bottom-3 z-20 w-[160px] rounded-xl bg-black/55 p-2 text-white backdrop-blur">
+          <div className="absolute right-3 bottom-3 z-20 w-[160px] max-w-[calc(50%-16px)] max-h-[65%] overflow-y-auto rounded-xl bg-black/55 p-2 text-white backdrop-blur">
             <div className="flex flex-col gap-1">
               {options.map((opt) => {
                 const active = selectedKey === opt.key;
@@ -404,15 +390,14 @@ export default function SkinsSection({ operator, className = "" }) {
                     <button
                       type="button"
                       onClick={() => setSelectedKey(opt.key)}
-                      className={`w-full text-left rounded-lg pl-2 pr-10 py-1.5 text-xs font-semibold transition
+                      className={`w-full text-left rounded-lg min-h-10 md:min-h-0 pl-2 ${canToggleSp ? "pr-10" : "pr-2"} py-1.5 text-xs font-semibold transition
                         ${
                           active
                             ? "ak-steel-btn-active border-[#d7e0e8]/55"
                             : "ak-steel-btn-idle"
                         }`}
-                      title={opt.label}
                     >
-                      <div className="truncate">{opt.label}</div>
+                      <div className="break-words">{opt.label}</div>
                     </button>
 
                     {canToggleSp ? (
@@ -434,7 +419,7 @@ export default function SkinsSection({ operator, className = "" }) {
                           bg-black/80 hover:bg-black/90 text-white
                           ${active && spMode ? "ring-2 ring-amber-400 text-amber-200" : "ring-1 ring-white/15"}
                         `}
-                        title="Art 2"
+                        aria-label="Art 2"
                       >
                         SP
                       </button>
