@@ -9,6 +9,10 @@ import { MusicPlayerContext } from "./MusicPlayerStore";
 import { makeMusicTrackId, sameMusicTrack } from "../utils/musicTrackIds";
 import { fetchWithRawGithub429Fallback } from "../utils/githubCdnFallback";
 
+import { readMusicSession, clearMusicSession, useMusicSession } from "../hooks/useMusicSession";
+import { useMusicMediaSession } from "../hooks/useMusicMediaSession";
+
+const MUTED_KEY = "a9vn_music_muted";
 const VOLUME_KEY = "a9vn_music_volume";
 const SHUFFLE_KEY = "a9vn_music_shuffle";
 const PLAYBACK_SCOPE_KEY = "a9vn_music_playback_scope";
@@ -128,6 +132,8 @@ function waitForAudioReady(audio) {
 }
 
 export function MusicPlayerProvider({ children }) {
+  const [saved] = useState(readMusicSession);
+  const [selection, setSelection] = useState(0);
   const audioRef = useRef(null);
   const playRequestIdRef = useRef(0);
   const allQueueRef = useRef([]);
@@ -137,23 +143,25 @@ export function MusicPlayerProvider({ children }) {
   const durationRef = useRef(0);
   const isPlayingRef = useRef(false);
   const volumeRef = useRef(getInitialVolume());
-  const pendingSeekRef = useRef(null);
+  const pendingSeekRef = useRef(saved?.time ?? null);
   const recoveringRef = useRef(false);
   const blobUrlCacheRef = useRef(new Map());
   const blobUrlPromiseCacheRef = useRef(new Map());
   const wavBlobFailedRef = useRef(new Set());
   const audioLoadRequestIdRef = useRef(0);
 
-  const [queue, setQueue] = useState([]);
-  const [currentIndex, setCurrentIndex] = useState(-1);
+  const [queue, setQueue] = useState(saved?.queue ?? []);
+  const [currentIndex, setCurrentIndex] = useState(saved?.index ?? -1);
   const [currentAlbum, setCurrentAlbum] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [buffering, setBuffering] = useState(false);
   const [playbackError, setPlaybackError] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const [currentTime, setCurrentTime] = useState(saved?.time ?? 0);
+  const [duration, setDuration] = useState(saved?.duration ?? 0);
   const [volume, setVolumeState] = useState(() => volumeRef.current);
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMuted] = useState(
+    () => typeof window !== "undefined" && localStorage.getItem(MUTED_KEY) === "1",
+  );
   const [shuffle, setShuffle] = useState(getInitialShuffle);
   const [playbackScope, setPlaybackScopeState] = useState(
     getInitialPlaybackScope,
@@ -441,6 +449,7 @@ export function MusicPlayerProvider({ children }) {
       );
       const selectedTrack = normalizedTracks[safeIndex];
 
+      setSelection((value) => value + 1);
       setQueue(normalizedTracks);
       setCurrentAlbum(normalizedAlbum);
       setCurrentIndex(safeIndex);
@@ -491,6 +500,8 @@ export function MusicPlayerProvider({ children }) {
 
       if (nextScope === "all") {
         const tracks = await loadAllQueue();
+        if (currentTrackAudioRef.current !== currentTrack.audio ||
+            window.localStorage.getItem(PLAYBACK_SCOPE_KEY) !== "all") return;
         const nextIndex = findTrackIndex(tracks, currentTrack);
         if (tracks.length === 0 || nextIndex < 0) return;
 
@@ -643,6 +654,11 @@ export function MusicPlayerProvider({ children }) {
       );
       pendingSeekRef.current = nextTime;
 
+      if (audio.dataset.originalSrc !== currentTrackAudioRef.current) {
+        setCurrentTime(nextTime);
+        return;
+      }
+
       const shouldRecoverBeforeSeek =
         isProbablyWavUrl(currentTrackAudioRef.current) &&
         nextTime > 0 &&
@@ -707,6 +723,7 @@ export function MusicPlayerProvider({ children }) {
   }, [isMuted, volume]);
 
   const closePlayer = useCallback(() => {
+    clearMusicSession();
     audioLoadRequestIdRef.current += 1;
     isPlayingRef.current = false;
     const audio = audioRef.current;
@@ -736,6 +753,14 @@ export function MusicPlayerProvider({ children }) {
   }, [volume, isMuted]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem(MUTED_KEY, isMuted ? "1" : "0");
+    } catch {
+      // Keep mute working even when browser storage is full.
+    }
+  }, [isMuted]);
+
+  useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
@@ -761,7 +786,7 @@ export function MusicPlayerProvider({ children }) {
       if (isCurrent()) setBuffering(false);
     };
     const onTimeUpdate = () => {
-      if (isCurrent()) setCurrentTime(audio.currentTime || 0);
+      if (isCurrent() && pendingSeekRef.current == null) setCurrentTime(audio.currentTime || 0);
     };
     const onLoadedMetadata = () => {
       if (!isCurrent()) return;
@@ -864,10 +889,17 @@ export function MusicPlayerProvider({ children }) {
 
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
 
+  useMusicSession(queue, currentTrack, currentTime, duration, isPlaying);
+  useMusicMediaSession({
+    currentTrack, isPlaying, currentTime, duration, togglePlay, nextTrack,
+    prevTrack, seekToTime, audioRef,
+  });
+
   const value = useMemo(
     () => ({
       audioRef,
       queue,
+      selection,
       currentIndex,
       currentTrack,
       currentAlbum,
@@ -900,6 +932,7 @@ export function MusicPlayerProvider({ children }) {
     }),
     [
       queue,
+      selection,
       currentIndex,
       currentTrack,
       currentAlbum,

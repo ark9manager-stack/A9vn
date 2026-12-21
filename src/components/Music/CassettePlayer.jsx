@@ -15,6 +15,7 @@ import {
   VolumeX,
 } from "lucide-react";
 
+import { useMusicShortcuts } from "../../hooks/useMusicShortcuts";
 import { useLyrics } from "../../hooks/useLyrics";
 import { useMusicPlayer } from "../../contexts/useMusicPlayer";
 
@@ -137,6 +138,11 @@ function SeekBar({ duration, progress, currentTime, seekTo, seekToTime, mobile }
 }
 
 export default function CassettePlayer() {
+  const { selection, currentTrack } = useMusicPlayer();
+  return currentTrack ? <PlayerControls key={selection} /> : null;
+}
+
+function PlayerControls() {
   const {
     queue,
     currentIndex,
@@ -168,9 +174,11 @@ export default function CassettePlayer() {
   } = useMusicPlayer();
 
   const [expanded, setExpanded] = useState(false);
-  const [hidden, setHidden] = useState(true);
+  const [view, setView] = useState("mini");
+  const hidden = view === "hidden";
+  useMusicShortcuts({ expanded, view, setExpanded, setView });
   const lyricListRef = useRef(null);
-  const { entries, loading, error } = useLyrics(currentTrack?.lyrics);
+  const { entries, loading, error } = useLyrics(expanded ? currentTrack?.lyrics : null);
 
   const activeLyricIndex = useMemo(() => {
     if (!entries.length) return -1;
@@ -211,8 +219,6 @@ export default function CassettePlayer() {
     });
   }, [expanded, activeLyricIndex]);
 
-  if (!currentTrack) return null;
-
   const cover = currentTrack.cover || currentAlbum?.cover;
   const visibleVolume = isMuted ? 0 : volume;
   const ModeIcon =
@@ -236,13 +242,70 @@ export default function CassettePlayer() {
   const status = playbackError ? "Lỗi tải nhạc · Nhấn Play để thử lại" : isBuffering ? "Đang tải..." : "";
   const seekProps = { duration, progress, currentTime, seekTo, seekToTime };
 
+  if (view === "mini") {
+    return (
+      <section
+        data-music-player
+        aria-label="Mini Player"
+        className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-[45] mx-auto flex h-[66px] max-w-[752px] items-center gap-0.5 overflow-hidden rounded-lg border border-white/15 bg-[#080a0d]/95 px-2 shadow-[0_8px_32px_#000a] backdrop-blur-xl sm:bottom-4 sm:h-[78px] sm:gap-2 sm:px-4"
+      >
+        <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.015)_0px,rgba(255,255,255,0.015)_1px,transparent_1px,transparent_7px)]" />
+        <button
+          type="button"
+          aria-label={`Open cassette · ${currentTrack.title}`}
+          onClick={() => setView("normal")}
+          className="flex min-w-0 flex-1 items-center gap-2 text-left sm:gap-3"
+        >
+          {cover && <img src={cover} alt="" className="h-10 w-10 shrink-0 object-cover sm:h-[50px] sm:w-[50px]" />}
+          <span className="min-w-0">
+            <strong className="block truncate font-heading text-[0.8rem] text-white sm:text-lg sm:uppercase sm:tracking-wide">
+              {currentTrack.title}
+            </strong>
+            <span className="block truncate font-mono-tech text-[0.65rem] uppercase tracking-wider text-white/60">
+              {playbackError ? "Lỗi tải nhạc" : status || currentTrack.albumName || currentTrack.artist}
+            </span>
+          </span>
+        </button>
+        <span className="mr-2 hidden font-mono-tech text-xs tracking-wider text-[#d7d0b8] sm:block">
+          {formatTime(currentTime)} / {formatTime(duration)}
+        </span>
+        <IconButton label="Previous track" onClick={prevTrack} className="max-sm:w-8">
+          <SkipBack size={17} />
+        </IconButton>
+        <IconButton
+          label={isPlaying ? "Pause" : "Play"}
+          onClick={togglePlay}
+          className="!border-primary/35 !bg-primary !text-primary-foreground max-sm:w-8"
+        >
+          {isPlaying ? <Pause size={17} /> : <Play size={17} />}
+        </IconButton>
+        <IconButton label="Next track" onClick={nextTrack} className="max-sm:w-8">
+          <SkipForward size={17} />
+        </IconButton>
+        <IconButton label={isMuted ? "Unmute" : "Mute"} onClick={toggleMute} className="max-sm:!hidden">
+          {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+        </IconButton>
+        <IconButton label="Show tape" onClick={() => setView("normal")} className="max-sm:w-8 sm:ml-2">
+          <ChevronUp size={17} />
+        </IconButton>
+        <IconButton label="Hide player" onClick={() => setView("hidden")} className="max-sm:w-8">
+          <EyeOff size={15} />
+        </IconButton>
+        <div className="absolute inset-x-0 bottom-0 h-[3px] bg-white/10">
+          <div className="h-full bg-gradient-to-r from-primary via-[#d7d0b8] to-accent" style={{ width: `${progress}%` }} />
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[45] px-3 pb-3 pointer-events-none md:inset-x-auto md:left-1/2 md:bottom-4 md:w-[min(980px,calc(100vw-48px))] md:-translate-x-1/2 md:px-0 md:pb-0">
+    <div data-music-player className="fixed inset-x-0 bottom-0 z-[45] px-3 pb-3 pointer-events-none md:inset-x-auto md:left-1/2 md:bottom-4 md:w-[min(980px,calc(100vw-48px))] md:-translate-x-1/2 md:px-0 md:pb-0">
       <button
         type="button"
         aria-label="Show tape"
         tabIndex={hidden ? 0 : -1}
-        onClick={() => setHidden(false)}
+        aria-hidden={!hidden}
+        onClick={() => setView("mini")}
         className={`pointer-events-auto absolute bottom-3 right-3 border border-primary/30 bg-[#080a0d]/95 px-3 py-2 font-mono-tech text-[0.62rem] uppercase tracking-[2px] text-primary shadow-[0_0_22px_hsl(var(--primary)/0.16)] backdrop-blur-xl transition-all duration-300 ease-out md:bottom-0 md:right-0 ${
           hidden
             ? "translate-y-0 opacity-100"
@@ -261,11 +324,11 @@ export default function CassettePlayer() {
         }`}
       >
         <IconButton
-          label="Hide player"
-          onClick={() => setHidden(true)}
+          label="Minimize player"
+          onClick={() => { setExpanded(false); setView("mini"); }}
           className="absolute right-2 top-2 z-20 h-8 w-8 border-white/15 bg-black/45 text-white/65 hover:border-primary/45 hover:bg-primary/10 hover:text-white"
         >
-          <EyeOff size={15} />
+          <ChevronDown size={15} />
         </IconButton>
 
         <div className="relative">
