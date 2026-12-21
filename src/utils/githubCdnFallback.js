@@ -281,6 +281,9 @@ export function installRawGithubAssetFallback() {
     const isImg = isElement(target, "IMG");
     const isAudio = isMediaElement(target);
     if (!isImg && !isAudio) return;
+    // The music player owns range recovery and cancellation. A delayed CDN
+    // retry must not replace the next track or restart a closed player.
+    if (isAudio && target.hasAttribute("data-music-stream")) return;
 
     const current = getElementCurrentUrl(target);
 

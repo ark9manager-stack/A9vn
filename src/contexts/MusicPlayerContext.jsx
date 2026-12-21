@@ -7,7 +7,7 @@ import {
 } from "react";
 import { MusicPlayerContext } from "./MusicPlayerStore";
 import { makeMusicTrackId, sameMusicTrack } from "../utils/musicTrackIds";
-import { fetchWithRawGithub429Fallback } from "../utils/githubCdnFallback";
+import { fetchWithRawGithub429Fallback, getRawGithubFallbackUrl } from "../utils/githubCdnFallback";
 
 import { readMusicSession, clearMusicSession, saveHiddenPlayer, useMusicSession } from "../hooks/useMusicSession";
 import { useMusicMediaSession } from "../hooks/useMusicMediaSession";
@@ -103,34 +103,6 @@ function rangeContainsTime(ranges, time) {
   return false;
 }
 
-function waitForAudioReady(audio) {
-  if (!audio) return Promise.reject(new Error("No audio element"));
-  if (audio.readyState >= 1 && isFiniteDuration(audio.duration)) {
-    return Promise.resolve(audio);
-  }
-
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const cleanup = () => {
-      audio.removeEventListener("loadedmetadata", onReady);
-      audio.removeEventListener("canplay", onReady);
-      audio.removeEventListener("error", onError);
-    };
-    const finish = (ok, value) => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      ok ? resolve(audio) : reject(value);
-    };
-    const onReady = () => finish(true, audio);
-    const onError = () => finish(false, new Error("audio-ready-failed"));
-
-    audio.addEventListener("loadedmetadata", onReady, { once: true });
-    audio.addEventListener("canplay", onReady, { once: true });
-    audio.addEventListener("error", onError, { once: true });
-  });
-}
-
 export function MusicPlayerProvider({ children }) {
   const [saved] = useState(readMusicSession);
   const [selection, setSelection] = useState(0);
@@ -145,11 +117,8 @@ export function MusicPlayerProvider({ children }) {
   const isPlayingRef = useRef(false);
   const volumeRef = useRef(getInitialVolume());
   const pendingSeekRef = useRef(saved?.time ?? null);
-  const recoveringRef = useRef(false);
-  const blobUrlCacheRef = useRef(new Map());
-  const blobUrlPromiseCacheRef = useRef(new Map());
-  const wavBlobFailedRef = useRef(new Set());
-  const audioLoadRequestIdRef = useRef(0);
+  const seekRecovery = useRef(null);
+  const fallbackUrl = useRef(null);
 
   const [queue, setQueue] = useState(saved?.queue ?? []);
   const [currentIndex, setCurrentIndex] = useState(saved?.index ?? -1);
@@ -209,221 +178,94 @@ export function MusicPlayerProvider({ children }) {
     }
   }, []);
 
-  const releaseAudioCache = useCallback(() => {
-    queueRequest.current?.abort();
-    for (const request of blobUrlPromiseCacheRef.current.values()) request.abort();
-    blobUrlPromiseCacheRef.current.clear();
-    for (const url of blobUrlCacheRef.current.values()) URL.revokeObjectURL(url);
-    blobUrlCacheRef.current.clear();
-    wavBlobFailedRef.current.clear();
+  const releaseFallback = useCallback(() => {
+    seekRecovery.current?.abort();
+    seekRecovery.current = null;
+    if (fallbackUrl.current) URL.revokeObjectURL(fallbackUrl.current);
+    fallbackUrl.current = null;
   }, []);
 
-  useEffect(() => releaseAudioCache, [releaseAudioCache]);
+  useEffect(() => () => {
+    queueRequest.current?.abort();
+    releaseFallback();
+  }, [releaseFallback]);
 
-  const syncAudioSource = useCallback((audioUrl, options = {}) => {
-    const audio = audioRef.current;
-    if (!audio) return null;
-
-    const normalizedUrl = String(audioUrl || "").trim();
-    if (!normalizedUrl) {
-      playRequestIdRef.current += 1;
-      audioLoadRequestIdRef.current += 1;
-      audio.pause();
-      audio.removeAttribute("src");
-      audio.dataset.originalSrc = "";
-      audio.load();
-      return audio;
+  const setSource = useCallback((audio, original, src = original) => {
+    playRequestIdRef.current += 1;
+    audio.pause();
+    audio.dataset.originalSrc = original;
+    // GitHub serves WAV as octet-stream. CORS lets Chromium read non-zero
+    // ranges without blocking them as opaque cross-origin responses.
+    if (src.startsWith("https://raw.githubusercontent.com/") || src.startsWith("https://cdn.jsdelivr.net/")) {
+      audio.crossOrigin = "anonymous";
+    } else {
+      audio.removeAttribute("crossorigin");
     }
-
-    const nextSrc = options.objectUrl || normalizedUrl;
-    const originalSame = audio.dataset.originalSrc === normalizedUrl;
-    const hasCurrentSrc = !!audio.getAttribute("src");
-
-    if (!options.force && originalSame && hasCurrentSrc) {
-      return audio;
-    }
-
-    if (
-      options.force ||
-      !originalSame ||
-      audio.getAttribute("src") !== nextSrc
-    ) {
-      playRequestIdRef.current += 1;
-      audio.dataset.originalSrc = normalizedUrl;
-      audio.src = nextSrc;
-      audio.load();
-    }
-
-    return audio;
+    if (src) audio.src = src;
+    else audio.removeAttribute("src");
+    audio.load();
   }, []);
 
   const requestAudioPlay = useCallback((audio) => {
     if (!audio || !audio.paused || !isPlayingRef.current) return;
     const requestId = ++playRequestIdRef.current;
     audio.play().catch(() => {
-      if (playRequestIdRef.current !== requestId || recoveringRef.current) return;
+      if (playRequestIdRef.current !== requestId || seekRecovery.current || audio.error) return;
       isPlayingRef.current = false;
       setIsPlaying(false);
       setPlaybackError(true);
     });
   }, []);
 
-  const getBlobAudioUrl = useCallback(async (audioUrl) => {
-    const key = String(audioUrl || "").trim();
-    if (!key) throw new Error("no-audio-url");
-
-    const cached = blobUrlCacheRef.current.get(key);
-    if (cached) return cached;
-
-    const pending = blobUrlPromiseCacheRef.current.get(key);
-    if (pending) return pending.promise;
-
+  // Let the media engine request byte ranges. A full WAV is only a last
+  // resort when a requested position is not accessible in the stream.
+  const recoverAudioForSeek = useCallback(async (target) => {
+    const audio = audioRef.current;
+    const source = currentTrackAudioRef.current;
+    if (!audio || !source || seekRecovery.current || fallbackUrl.current) return;
     const controller = new AbortController();
-    const { signal } = controller;
-
-    const promise = fetchWithRawGithub429Fallback(key, {
-      signal,
-      cache: "force-cache",
-      mode: "cors",
-      credentials: "omit",
-      headers: { Accept: "audio/wav,audio/x-wav,audio/*,*/*" },
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`audio-blob-fetch-failed: ${response.status}`);
-        }
-        return response.blob();
-      })
-      .then((blob) => {
-        signal.throwIfAborted();
-        const blobUrl = URL.createObjectURL(blob);
-        // Keep only a small working set of large WAV files.
-        const cache = blobUrlCacheRef.current;
-        cache.set(key, blobUrl);
-        for (const [url, value] of cache) {
-          if (cache.size <= 3) break;
-          if (url === key || url === currentTrackAudioRef.current) continue;
-          cache.delete(url);
-          URL.revokeObjectURL(value);
-        }
-        return blobUrl;
-      })
-      .finally(() => {
-        if (blobUrlPromiseCacheRef.current.get(key)?.promise === promise) {
-          blobUrlPromiseCacheRef.current.delete(key);
-        }
+    seekRecovery.current = controller;
+    pendingSeekRef.current = target;
+    setBuffering(true);
+    setCurrentTime(target);
+    setSource(audio, source, "");
+    try {
+      const response = await fetchWithRawGithub429Fallback(source, {
+        signal: controller.signal,
+        credentials: "omit",
       });
-
-    blobUrlPromiseCacheRef.current.set(key, { promise, abort: () => controller.abort() });
-    return promise;
-  }, []);
-
-  const recoverAudioForSeek = useCallback(
-    async (targetTime) => {
-      const sourceUrl = currentTrackAudioRef.current;
-      const audio = audioRef.current;
-      if (!sourceUrl || !audio) return false;
-
-      pendingSeekRef.current = Number.isFinite(Number(targetTime))
-        ? Number(targetTime)
-        : pendingSeekRef.current;
-
-      if (recoveringRef.current) return true;
-
-      recoveringRef.current = true;
-      try {
-        let objectUrl = null;
-        if (isProbablyWavUrl(sourceUrl)) {
-          if (wavBlobFailedRef.current.has(sourceUrl)) return false;
-          objectUrl = await getBlobAudioUrl(sourceUrl);
-        }
-
-        if (currentTrackAudioRef.current !== sourceUrl) return false;
-
-        const nextAudio = syncAudioSource(sourceUrl, {
-          objectUrl,
-          force: true,
-        });
-        if (!nextAudio) return false;
-
-        await waitForAudioReady(nextAudio);
-        if (currentTrackAudioRef.current !== sourceUrl) return false;
-        const mediaDuration = getMediaDuration(nextAudio, durationRef.current);
-        const target = pendingSeekRef.current ?? targetTime;
-        const safeTime = mediaDuration
-          ? clamp(Number(target) || 0, 0, Math.max(0, mediaDuration - 0.05))
-          : Math.max(0, Number(target) || 0);
-
-        try {
-          nextAudio.currentTime = safeTime;
-        } catch {
-          nextAudio.currentTime = 0;
-        }
-
-        setCurrentTime(nextAudio.currentTime || safeTime);
-        setDuration(mediaDuration);
-        pendingSeekRef.current = null;
-
-        if (isPlayingRef.current) {
-          requestAudioPlay(nextAudio);
-        }
-
-        return true;
-      } catch (error) {
-        if (error.name === "AbortError") return false;
-        if (isProbablyWavUrl(sourceUrl)) wavBlobFailedRef.current.add(sourceUrl);
-        return false;
-      } finally {
-        recoveringRef.current = false;
-      }
-    },
-    [getBlobAudioUrl, requestAudioPlay, syncAudioSource],
-  );
-
-  const loadAudioSource = useCallback(
-    async (audioUrl, { force = false } = {}) => {
-      const key = String(audioUrl || "").trim();
-      const audio = audioRef.current;
-      if (!key || !audio) return;
-      const requestId = ++audioLoadRequestIdRef.current;
-      setPlaybackError(false);
-
-      // Resume the existing media element, including its buffered WAV blob.
-      if (!force && audio.dataset.originalSrc === key && !audio.error) {
-        setDuration(getMediaDuration(audio));
-        requestAudioPlay(audio);
-        return;
-      }
-
-      playRequestIdRef.current += 1;
-      audio.pause();
-      audio.dataset.originalSrc = "";
-      // A skipped download can be large. Reuse only the upcoming source.
-      for (const [url, request] of blobUrlPromiseCacheRef.current) {
-        if (url === key) continue;
-        request.abort();
-        blobUrlPromiseCacheRef.current.delete(url);
-      }
-      setBuffering(true);
-      let objectUrl = null;
-
-      if (isProbablyWavUrl(key) && !wavBlobFailedRef.current.has(key)) {
-        try {
-          objectUrl = await getBlobAudioUrl(key);
-        } catch (error) {
-          if (error.name === "AbortError") return null;
-          wavBlobFailedRef.current.add(key);
-          objectUrl = null;
-        }
-      }
-
-      if (audioLoadRequestIdRef.current !== requestId) return null;
-
-      syncAudioSource(key, { objectUrl, force: true });
+      if (!response.ok || response.status === 206) throw new Error("Incomplete WAV");
+      const blob = await response.blob();
+      if (controller.signal.aborted || currentTrackAudioRef.current !== source) return;
+      fallbackUrl.current = URL.createObjectURL(blob);
+      setSource(audio, source, fallbackUrl.current);
+      // A paused player still needs metadata to apply the pending seek.
       requestAudioPlay(audio);
-    },
-    [getBlobAudioUrl, requestAudioPlay, syncAudioSource],
-  );
+    } catch {
+      if (controller.signal.aborted || currentTrackAudioRef.current !== source) return;
+      isPlayingRef.current = false;
+      setIsPlaying(false);
+      setPlaybackError(true);
+      audio.dataset.originalSrc = "";
+    } finally {
+      if (seekRecovery.current === controller) seekRecovery.current = null;
+    }
+  }, [requestAudioPlay, setSource]);
+
+  const loadAudioSource = useCallback((audioUrl, { force = false } = {}) => {
+    const audio = audioRef.current;
+    const key = String(audioUrl || "").trim();
+    if (!audio || !key) return;
+    setPlaybackError(false);
+    if (!force && audio.dataset.originalSrc === key && !audio.error) {
+      if (!seekRecovery.current) requestAudioPlay(audio);
+      return;
+    }
+    releaseFallback();
+    setBuffering(true);
+    setSource(audio, key);
+    requestAudioPlay(audio);
+  }, [releaseFallback, requestAudioPlay, setSource]);
 
   const setVolume = useCallback((nextVolume) => {
     const safeVolume = clamp(Number(nextVolume) || 0, 0, 100);
@@ -614,7 +456,6 @@ export function MusicPlayerProvider({ children }) {
       if (play && track?.audio && currentTrackAudio === track.audio) {
         loadAudioSource(track.audio, { force: true });
       } else if (!play) {
-        audioLoadRequestIdRef.current += 1;
         audioRef.current?.pause();
       }
     },
@@ -644,7 +485,6 @@ export function MusicPlayerProvider({ children }) {
 
     if (isPlaying) {
       playRequestIdRef.current += 1;
-      audioLoadRequestIdRef.current += 1;
       isPlayingRef.current = false;
       audioRef.current?.pause();
       setIsPlaying(false);
@@ -652,67 +492,41 @@ export function MusicPlayerProvider({ children }) {
     }
 
     if (playbackError) {
-      wavBlobFailedRef.current.delete(currentTrack.audio);
       pendingSeekRef.current = currentTimeRef.current;
     }
     isPlayingRef.current = true;
     setIsPlaying(true);
   }, [currentTrack, isPlaying, playbackError]);
 
-  const seekToTime = useCallback(
-    (time) => {
-      const audio = audioRef.current;
-      if (!audio) return;
+  const seekToTime = useCallback((time) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const duration = getMediaDuration(audio, durationRef.current);
+    if (!duration) return;
+    const target = clamp(Number(time) || 0, 0, Math.max(0, duration - 0.05));
+    pendingSeekRef.current = target;
+    setCurrentTime(target);
+    if (audio.dataset.originalSrc !== currentTrackAudioRef.current ||
+        seekRecovery.current || !audio.readyState) return;
+    // At loadedmetadata, some engines have not populated seekable yet.
+    if (target > 0 && audio.readyState === 1 && !audio.seekable.length) return;
 
-      const mediaDuration = getMediaDuration(audio, durationRef.current);
-      if (!mediaDuration) return;
-
-      const nextTime = clamp(
-        Number(time) || 0,
-        0,
-        Math.max(0, mediaDuration - 0.05),
-      );
-      pendingSeekRef.current = nextTime;
-
-      if (audio.dataset.originalSrc !== currentTrackAudioRef.current) {
-        setCurrentTime(nextTime);
-        return;
-      }
-
-      const shouldRecoverBeforeSeek =
-        isProbablyWavUrl(currentTrackAudioRef.current) &&
-        nextTime > 0 &&
-        !rangeContainsTime(audio.seekable, nextTime);
-
-      if (shouldRecoverBeforeSeek) {
-        setCurrentTime(nextTime);
-        recoverAudioForSeek(nextTime).then(
-          (recovered) => {
-            if (!recovered && pendingSeekRef.current === nextTime) {
-              pendingSeekRef.current = null;
-            }
-          },
-        );
-        return;
-      }
-
-      try {
-        audio.currentTime = nextTime;
-        setCurrentTime(nextTime);
-        pendingSeekRef.current = null;
-        if (isPlayingRef.current && audio.paused) requestAudioPlay(audio);
-      } catch {
-        recoverAudioForSeek(nextTime).then(
-          (recovered) => {
-            if (!recovered && pendingSeekRef.current === nextTime) {
-              pendingSeekRef.current = null;
-            }
-          },
-        );
-      }
-    },
-    [recoverAudioForSeek, requestAudioPlay],
-  );
+    const canFallback = target > 0 && !fallbackUrl.current &&
+      isProbablyWavUrl(currentTrackAudioRef.current);
+    if (canFallback && audio.readyState >= 2 && !rangeContainsTime(audio.seekable, target) &&
+        !rangeContainsTime(audio.buffered, target)) {
+      recoverAudioForSeek(target);
+      return;
+    }
+    try {
+      audio.currentTime = target;
+      pendingSeekRef.current = null;
+      if (isPlayingRef.current && audio.paused) requestAudioPlay(audio);
+    } catch {
+      if (canFallback) recoverAudioForSeek(target);
+      else pendingSeekRef.current = null;
+    }
+  }, [recoverAudioForSeek, requestAudioPlay]);
 
   const seekTo = useCallback(
     (percent) => {
@@ -746,7 +560,6 @@ export function MusicPlayerProvider({ children }) {
     clearMusicSession();
     playRequestIdRef.current += 1;
     currentTrackAudioRef.current = "";
-    audioLoadRequestIdRef.current += 1;
     isPlayingRef.current = false;
     const audio = audioRef.current;
     if (audio) {
@@ -756,7 +569,8 @@ export function MusicPlayerProvider({ children }) {
       audio.load();
     }
 
-    releaseAudioCache();
+    queueRequest.current?.abort();
+    releaseFallback();
     setAllQueueLoading(false);
     setAllQueueError(null);
     setAllQueue([]);
@@ -771,7 +585,7 @@ export function MusicPlayerProvider({ children }) {
     setCurrentTime(0);
     setDuration(0);
     pendingSeekRef.current = null;
-  }, [releaseAudioCache]);
+  }, [releaseFallback]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -797,17 +611,11 @@ export function MusicPlayerProvider({ children }) {
       const pending = pendingSeekRef.current;
       if (pending == null || !isFiniteDuration(audio.duration)) return;
 
-      const safeTime = clamp(pending, 0, Math.max(0, audio.duration - 0.05));
-      try {
-        audio.currentTime = safeTime;
-        setCurrentTime(safeTime);
-        pendingSeekRef.current = null;
-      } catch {
-        // handled by error/recovery path
-      }
+      seekToTime(pending);
     };
 
-    const isCurrent = () => audio.dataset.originalSrc === currentTrackAudioRef.current;
+    const isCurrent = () => Boolean(currentTrackAudioRef.current) &&
+      audio.dataset.originalSrc === currentTrackAudioRef.current;
     const onWaiting = () => {
       if (isCurrent()) setBuffering(true);
     };
@@ -826,7 +634,7 @@ export function MusicPlayerProvider({ children }) {
     const onCanPlay = () => {
       if (!isCurrent()) return;
       applyPendingSeek();
-      if (isPlayingRef.current && audio.paused) requestAudioPlay(audio);
+      if (!seekRecovery.current && isPlayingRef.current && audio.paused) requestAudioPlay(audio);
     };
     const onEnded = () => {
       if (!isCurrent()) return;
@@ -839,29 +647,24 @@ export function MusicPlayerProvider({ children }) {
     };
     const onError = () => {
       if (!isCurrent()) return;
-      if (recoveringRef.current) return;
-
-      const target = pendingSeekRef.current ?? currentTimeRef.current ?? 0;
-      const canTryRecover =
-        pendingSeekRef.current != null || isProbablyWavUrl(currentTrackAudioRef.current);
-
-      if (!canTryRecover) {
-        setPlaybackError(true);
-        isPlayingRef.current = false;
-        setIsPlaying(false);
+      if (seekRecovery.current || !currentTrackAudioRef.current) return;
+      // Try the existing CDN mirror once, with the same range-capable player.
+      const source = currentTrackAudioRef.current;
+      const mirror = getRawGithubFallbackUrl(source);
+      if (navigator.onLine && mirror && audio.getAttribute("src") === source) {
+        pendingSeekRef.current ??= audio.currentTime || currentTimeRef.current;
+        setSource(audio, source, mirror);
+        requestAudioPlay(audio);
         return;
       }
-
-      recoverAudioForSeek(target).then(
-        (recovered) => {
-          if (!recovered && isCurrent()) {
-            setPlaybackError(true);
-            pendingSeekRef.current = null;
-            isPlayingRef.current = false;
-            setIsPlaying(false);
-          }
-        },
-      );
+      if (audio.seeking && navigator.onLine && !fallbackUrl.current &&
+          isProbablyWavUrl(currentTrackAudioRef.current) && audio.currentTime > 0) {
+        recoverAudioForSeek(audio.currentTime);
+        return;
+      }
+      isPlayingRef.current = false;
+      setIsPlaying(false);
+      setPlaybackError(true);
     };
 
     audio.addEventListener("waiting", onWaiting);
@@ -881,17 +684,17 @@ export function MusicPlayerProvider({ children }) {
       audio.removeEventListener("ended", onEnded);
       audio.removeEventListener("error", onError);
     };
-  }, [nextTrack, queue.length, recoverAudioForSeek, requestAudioPlay]);
+  }, [nextTrack, queue.length, seekToTime, requestAudioPlay, recoverAudioForSeek, setSource]);
 
   useEffect(() => {
     if (!currentTrackAudio) {
-      syncAudioSource("");
+      const audio = audioRef.current;
+      if (audio?.hasAttribute("src")) setSource(audio, "");
       return;
     }
 
     if (!isPlaying) {
       playRequestIdRef.current += 1;
-      audioLoadRequestIdRef.current += 1;
       isPlayingRef.current = false;
       audioRef.current?.pause();
       return;
@@ -899,7 +702,7 @@ export function MusicPlayerProvider({ children }) {
 
     isPlayingRef.current = true;
     loadAudioSource(currentTrackAudio);
-  }, [currentTrackAudio, isPlaying, loadAudioSource, syncAudioSource]);
+  }, [currentTrackAudio, isPlaying, loadAudioSource, setSource]);
 
   useEffect(() => {
     if (!playbackError || !currentTrackAudio || navigator.onLine) return;
@@ -913,20 +716,6 @@ export function MusicPlayerProvider({ children }) {
   }, [currentTrackAudio, playbackError, togglePlay]);
 
   const isBuffering = isPlaying && (buffering || !duration);
-  const nextAudio = queue.length > 1 ? queue[(currentIndex + 1) % queue.length]?.audio : null;
-  useEffect(() => {
-    if (!isPlaying || isBuffering || shuffle || queue.length < 2) return;
-    if (!isProbablyWavUrl(nextAudio) || nextAudio === currentTrackAudio) return;
-    const connection = navigator.connection;
-    if (connection?.saveData || /2g/.test(connection?.effectiveType)) return;
-
-    // Share the pending request with Next, and retry normally if prefetch fails.
-    const timer = setTimeout(() => {
-      getBlobAudioUrl(nextAudio).catch(() => {});
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [currentTrackAudio, getBlobAudioUrl, isBuffering, isPlaying, nextAudio, queue.length, shuffle]);
-
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
 
   useMusicSession(queue, currentTrack, currentTime, duration, isPlaying);
@@ -1008,7 +797,7 @@ export function MusicPlayerProvider({ children }) {
   return (
     <MusicPlayerContext.Provider value={value}>
       {children}
-      <audio ref={audioRef} preload="auto" playsInline />
+      <audio ref={audioRef} preload="metadata" playsInline data-music-stream />
     </MusicPlayerContext.Provider>
   );
 }
