@@ -24,10 +24,11 @@ function LoadingState() {
   );
 }
 
-function ErrorState({ message }) {
+function ErrorState({ onRetry }) {
   return (
     <p className="text-center text-red-400 mt-10">
-      Lỗi khi tải album: {message}
+      Không tải được album.{" "}
+      <button type="button" className="text-primary underline" onClick={onRetry}>Thử lại</button>
     </p>
   );
 }
@@ -53,6 +54,8 @@ const Music = () => {
     setSearchTerm,
     qNorm,
     remoteSearching,
+    searchFailed,
+    retryLoad,
 
     currentAlbums,
     filteredAlbums,
@@ -84,7 +87,7 @@ const Music = () => {
         <div className="w-full flex flex-col px-0 sm:px-2 md:px-6">
           {/* ── loading / error ── */}
           {loadingAlbums && <LoadingState />}
-          {errorAlbums && <ErrorState message={errorAlbums} />}
+          {errorAlbums && <ErrorState onRetry={retryLoad} />}
 
           {/* ── search ── */}
           {!loadingAlbums && (
@@ -98,6 +101,16 @@ const Music = () => {
           {/* ── remote search indicator ── */}
           {!loadingAlbums && qNorm.length >= 2 && remoteSearching && (
             <RemoteSearchIndicator />
+          )}
+
+          {!loadingAlbums && !errorAlbums && qNorm && !remoteSearching && !filteredAlbums.length && (
+            <p role="status" className="my-6 text-center text-sm text-gray-300">
+              {searchFailed ? (
+                <>Không thể tìm bài hát.{" "}
+                  <button type="button" className="text-primary underline" onClick={retryLoad}>Thử lại</button>
+                </>
+              ) : qNorm.length < 2 ? "Nhập ít nhất 2 ký tự để tìm album." : "Không tìm thấy album hoặc bài hát phù hợp."}
+            </p>
           )}
 
           {/* ── album grid ── */}
@@ -142,6 +155,7 @@ const Music = () => {
           onClose={closePlaylist}
           loading={loadingSongs}
           error={errorSongs}
+          onRetry={retryLoad}
         />
       </div>
     </div>

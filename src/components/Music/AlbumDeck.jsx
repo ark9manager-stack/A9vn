@@ -11,11 +11,12 @@ function DeckReel() {
   );
 }
 
-function TrackState({ loading, error }) {
+function TrackState({ loading, error, onRetry }) {
   if (error) {
     return (
       <div className="border border-red-300/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-        Loi tai nhac: {String(error)}
+        Không tải được danh sách bài hát.{" "}
+        <button type="button" className="text-primary underline" onClick={onRetry}>Thử lại</button>
       </div>
     );
   }
@@ -25,7 +26,7 @@ function TrackState({ loading, error }) {
       <div role="status" className="space-y-2">
         <div className="flex items-center gap-3 border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-white/55">
           <Loader2 size={16} className="animate-spin text-primary" />
-          Dang tai playlist...
+          Đang tải danh sách bài hát...
         </div>
         {[0, 1, 2].map((index) => (
           <div key={index} aria-hidden="true" className="h-16 border border-white/10 bg-white/[0.03] motion-safe:animate-pulse" />
@@ -36,7 +37,7 @@ function TrackState({ loading, error }) {
 
   return (
     <div className="border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-white/45">
-      Khong co bai hat trong album nay.
+      Không có bài hát trong album này.
     </div>
   );
 }
@@ -51,6 +52,7 @@ const AlbumDeck = ({
   onClose,
   loading = false,
   error = null,
+  onRetry,
 }) => {
   useScrollLock(open);
 
@@ -145,7 +147,7 @@ const AlbumDeck = ({
 
           <div className="min-h-0 flex-1 overflow-hidden p-3 sm:p-4">
             {error || loading || !hasTracks ? (
-              <TrackState loading={loading} error={error} />
+              <TrackState loading={loading} error={error} onRetry={onRetry} />
             ) : (
               <ul className="music-list-scroll flex h-full flex-col gap-2 overflow-y-auto pr-2 [scrollbar-color:hsl(var(--primary))_rgba(255,255,255,0.08)]">
                 {playlist.map((song, index) => {

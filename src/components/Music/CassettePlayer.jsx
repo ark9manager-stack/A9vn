@@ -13,8 +13,10 @@ import {
   SkipForward,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 
+import { readHiddenPlayer, saveHiddenPlayer } from "../../hooks/useMusicSession";
 import { useMusicShortcuts } from "../../hooks/useMusicShortcuts";
 import { useLyrics } from "../../hooks/useLyrics";
 import { useMusicPlayer } from "../../contexts/useMusicPlayer";
@@ -160,6 +162,7 @@ function PlayerControls() {
     playbackScope,
     playbackMode,
     allQueueLoading,
+    closePlayer,
     togglePlay,
     nextTrack,
     prevTrack,
@@ -174,8 +177,12 @@ function PlayerControls() {
   } = useMusicPlayer();
 
   const [expanded, setExpanded] = useState(false);
-  const [view, setView] = useState("mini");
+  const [view, setView] = useState(() => readHiddenPlayer() ? "hidden" : "mini");
   const hidden = view === "hidden";
+  useEffect(() => {
+    saveHiddenPlayer(hidden);
+  }, [hidden]);
+
   useMusicShortcuts({ expanded, view, setExpanded, setView });
   const lyricListRef = useRef(null);
   const { entries, loading, error } = useLyrics(expanded ? currentTrack?.lyrics : null);
@@ -244,57 +251,63 @@ function PlayerControls() {
 
   if (view === "mini") {
     return (
-      <section
-        data-music-player
-        aria-label="Mini Player"
-        className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-[45] mx-auto flex h-[66px] max-w-[752px] items-center gap-0.5 overflow-hidden rounded-lg border border-white/15 bg-[#080a0d]/95 px-2 shadow-[0_8px_32px_#000a] backdrop-blur-xl sm:bottom-4 sm:h-[78px] sm:gap-2 sm:px-4"
-      >
-        <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.015)_0px,rgba(255,255,255,0.015)_1px,transparent_1px,transparent_7px)]" />
-        <button
-          type="button"
-          aria-label={`Open cassette · ${currentTrack.title}`}
-          onClick={() => setView("normal")}
-          className="flex min-w-0 flex-1 items-center gap-2 text-left sm:gap-3"
+      <>
+        <div aria-hidden="true" className="shrink-0 h-[calc(78px+max(12px,env(safe-area-inset-bottom)))] sm:h-[106px]" />
+        <section
+          data-music-player
+          aria-label="Mini Player"
+          className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-[45] mx-auto flex h-[66px] max-w-[790px] items-center gap-0.5 overflow-hidden rounded-lg border border-white/15 bg-[#080a0d]/95 px-2 shadow-[0_8px_32px_#000a] backdrop-blur-xl sm:bottom-4 sm:h-[78px] sm:gap-2 sm:px-4"
         >
-          {cover && <img src={cover} alt="" className="h-10 w-10 shrink-0 object-cover sm:h-[50px] sm:w-[50px]" />}
-          <span className="min-w-0">
-            <strong className="block truncate font-heading text-[0.8rem] text-white sm:text-lg sm:uppercase sm:tracking-wide">
-              {currentTrack.title}
-            </strong>
-            <span className="block truncate font-mono-tech text-[0.65rem] uppercase tracking-wider text-white/60">
-              {playbackError ? "Lỗi tải nhạc" : status || currentTrack.albumName || currentTrack.artist}
+          <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.015)_0px,rgba(255,255,255,0.015)_1px,transparent_1px,transparent_7px)]" />
+          <button
+            type="button"
+            aria-label={`Open cassette · ${currentTrack.title}`}
+            onClick={() => setView("normal")}
+            className="flex min-w-0 flex-1 items-center gap-2 text-left sm:gap-3"
+          >
+            {cover && <img src={cover} alt="" className="h-10 w-10 shrink-0 object-cover max-[360px]:hidden sm:h-[50px] sm:w-[50px]" />}
+            <span className="min-w-0">
+              <strong className="block truncate font-heading text-[0.8rem] text-white sm:text-lg sm:uppercase sm:tracking-wide">
+                {currentTrack.title}
+              </strong>
+              <span className="block truncate font-mono-tech text-[0.65rem] uppercase tracking-wider text-white/60">
+                {playbackError ? "Lỗi tải nhạc" : status || currentTrack.albumName || currentTrack.artist}
+              </span>
             </span>
+          </button>
+          <span className="mr-2 hidden font-mono-tech text-xs tracking-wider text-[#d7d0b8] sm:block">
+            {formatTime(currentTime)} / {formatTime(duration)}
           </span>
-        </button>
-        <span className="mr-2 hidden font-mono-tech text-xs tracking-wider text-[#d7d0b8] sm:block">
-          {formatTime(currentTime)} / {formatTime(duration)}
-        </span>
-        <IconButton label="Previous track" onClick={prevTrack} className="max-sm:w-8">
-          <SkipBack size={17} />
-        </IconButton>
-        <IconButton
-          label={isPlaying ? "Pause" : "Play"}
-          onClick={togglePlay}
-          className="!border-primary/35 !bg-primary !text-primary-foreground max-sm:w-8"
-        >
-          {isPlaying ? <Pause size={17} /> : <Play size={17} />}
-        </IconButton>
-        <IconButton label="Next track" onClick={nextTrack} className="max-sm:w-8">
-          <SkipForward size={17} />
-        </IconButton>
-        <IconButton label={isMuted ? "Unmute" : "Mute"} onClick={toggleMute} className="max-sm:!hidden">
-          {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-        </IconButton>
-        <IconButton label="Show tape" onClick={() => setView("normal")} className="max-sm:w-8 sm:ml-2">
-          <ChevronUp size={17} />
-        </IconButton>
-        <IconButton label="Hide player" onClick={() => setView("hidden")} className="max-sm:w-8">
-          <EyeOff size={15} />
-        </IconButton>
-        <div className="absolute inset-x-0 bottom-0 h-[3px] bg-white/10">
-          <div className="h-full bg-gradient-to-r from-primary via-[#d7d0b8] to-accent" style={{ width: `${progress}%` }} />
-        </div>
-      </section>
+          <IconButton label="Previous track" onClick={prevTrack} className="max-sm:w-8">
+            <SkipBack size={17} />
+          </IconButton>
+          <IconButton
+            label={isPlaying ? "Pause" : "Play"}
+            onClick={togglePlay}
+            className="!border-primary/35 !bg-primary !text-primary-foreground max-sm:w-8"
+          >
+            {isPlaying ? <Pause size={17} /> : <Play size={17} />}
+          </IconButton>
+          <IconButton label="Next track" onClick={nextTrack} className="max-sm:w-8">
+            <SkipForward size={17} />
+          </IconButton>
+          <IconButton label={isMuted ? "Unmute" : "Mute"} onClick={toggleMute} className="max-sm:!hidden">
+            {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+          </IconButton>
+          <IconButton label="Show tape" onClick={() => setView("normal")} className="max-sm:w-8 sm:ml-2">
+            <ChevronUp size={17} />
+          </IconButton>
+          <IconButton label="Hide player" title="Ẩn và tiếp tục nghe" onClick={() => setView("hidden")} className="max-sm:w-8">
+            <EyeOff size={15} />
+          </IconButton>
+          <IconButton label="Close player" title="Dừng và đóng trình phát" onClick={closePlayer} className="max-sm:w-8">
+            <X size={17} />
+          </IconButton>
+          <div className="absolute inset-x-0 bottom-0 h-[3px] bg-white/10">
+            <div className="h-full bg-gradient-to-r from-primary via-[#d7d0b8] to-accent" style={{ width: `${progress}%` }} />
+          </div>
+        </section>
+      </>
     );
   }
 
@@ -326,15 +339,19 @@ function PlayerControls() {
         <IconButton
           label="Minimize player"
           onClick={() => { setExpanded(false); setView("mini"); }}
-          className="absolute right-2 top-2 z-20 h-8 w-8 border-white/15 bg-black/45 text-white/65 hover:border-primary/45 hover:bg-primary/10 hover:text-white"
+          className="absolute right-12 top-2 z-20 bg-black/45"
         >
           <ChevronDown size={15} />
+        </IconButton>
+        <IconButton label="Close player" title="Dừng và đóng trình phát" onClick={closePlayer}
+          className="absolute right-2 top-2 z-20 bg-black/45">
+          <X size={17} />
         </IconButton>
 
         <div className="relative">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_18%,rgba(255,255,255,0.14),transparent_24%),linear-gradient(135deg,rgba(255,255,255,0.08),transparent_42%),repeating-linear-gradient(90deg,rgba(255,255,255,0.035)_0px,rgba(255,255,255,0.035)_1px,transparent_1px,transparent_9px)] opacity-70" />
-          <div className="relative p-3 pr-12 md:p-4 md:pr-14">
-            <div className="grid grid-cols-[56px,minmax(0,1fr)] gap-3 md:grid-cols-[76px,minmax(0,1fr)] md:items-center md:gap-4">
+          <div className="relative p-3 md:p-4 md:pr-14">
+            <div className="grid grid-cols-[56px,minmax(0,1fr)] gap-3 max-md:pr-[76px] md:grid-cols-[76px,minmax(0,1fr)] md:items-center md:gap-4">
               <div className="relative h-14 w-14 overflow-hidden border border-white/15 bg-black md:h-[76px] md:w-[76px]">
                 {cover ? (
                   <img
@@ -355,7 +372,7 @@ function PlayerControls() {
                     SIDE A
                   </span>
                   <span className="h-px flex-1 bg-gradient-to-r from-primary/30 to-transparent" />
-                  <span className="hidden font-mono-tech text-[0.58rem] uppercase tracking-[2px] text-white/35 sm:inline">
+                  <span className="hidden font-mono-tech text-[0.58rem] uppercase tracking-[2px] text-white/35 md:mr-10 md:inline">
                     A9VN TAPE DECK
                   </span>
                 </div>
@@ -449,15 +466,15 @@ function PlayerControls() {
               </div>
             </div>
 
-            <div className="mt-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <ControlGroup className="mx-auto w-max grid-flow-col auto-cols-max justify-center">
+            <div className="mt-3 pb-1">
+              <ControlGroup className="mx-auto w-max grid-flow-col auto-cols-max justify-center max-sm:!flex max-sm:w-full max-sm:flex-wrap max-sm:max-w-[320px] max-sm:gap-y-1 max-sm:[&>span]:hidden">
                 <IconButton label="Previous track" onClick={prevTrack}>
                   <SkipBack size={17} />
                 </IconButton>
                 <IconButton
                   label={isPlaying ? "Pause" : "Play"}
                   onClick={togglePlay}
-                  className="h-11 w-11 border-primary/35 bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground"
+                  className="!border-primary/35 !bg-primary !text-primary-foreground"
                 >
                   {isPlaying ? <Pause size={19} /> : <Play size={19} />}
                 </IconButton>
@@ -465,6 +482,7 @@ function PlayerControls() {
                   <SkipForward size={17} />
                 </IconButton>
 
+                <div className="h-0 basis-full sm:hidden" />
                 <span className="mx-1 h-7 w-px bg-white/10" />
 
                 <IconButton
@@ -480,7 +498,7 @@ function PlayerControls() {
                   max="100"
                   value={visibleVolume}
                   onChange={(event) => setVolume(Number(event.target.value))}
-                  className="w-20 accent-primary sm:w-24 md:w-28"
+                  className="min-w-0 w-[min(30vw,120px)] accent-primary sm:w-24 md:w-28"
                 />
 
                 <span className="mx-1 h-7 w-px bg-white/10" />
@@ -520,7 +538,7 @@ function PlayerControls() {
         </div>
 
         {expanded && (
-          <div className="grid max-h-[56vh] grid-cols-1 gap-3 overflow-y-auto border-t border-white/10 bg-black/35 p-3 md:max-h-[360px] md:grid-cols-[1.15fr_0.85fr] md:overflow-hidden md:p-4">
+          <div className="grid max-h-[min(56dvh,calc(100dvh-268px))] grid-cols-1 gap-3 overflow-y-auto border-t border-white/10 bg-black/35 p-3 md:max-h-[360px] md:grid-cols-[1.15fr_0.85fr] md:overflow-hidden md:p-4">
             <div className="min-h-0">
               <div className="mb-2 flex items-center justify-between gap-3">
                 <span className="font-mono-tech text-[0.65rem] uppercase tracking-[2px] text-white/55">
@@ -537,17 +555,17 @@ function PlayerControls() {
               >
                 {loading && (
                   <div className="font-mono-tech text-sm text-white/45">
-                    Dang tai loi...
+                    Đang tải lời bài hát...
                   </div>
                 )}
                 {error && (
                   <div className="font-mono-tech text-sm text-red-300">
-                    Khong tai duoc lyric.
+                    Không tải được lời bài hát.
                   </div>
                 )}
                 {!loading && !error && entries.length === 0 && (
                   <div className="font-mono-tech text-sm text-white/35">
-                    NO LYRIC DATA
+                    Chưa có lời bài hát.
                   </div>
                 )}
                 {!loading &&

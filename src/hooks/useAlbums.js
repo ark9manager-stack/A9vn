@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 
-export function useAlbums() {
+export function useAlbums(retry) {
   const [albums, setAlbums] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    if (albums.length > 0) return;
     let cancelled = false;
 
     (async () => {
@@ -28,7 +29,7 @@ export function useAlbums() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [retry, albums.length]);
 
   return { albums, loading, error };
 }

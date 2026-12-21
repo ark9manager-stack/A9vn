@@ -1,5 +1,24 @@
 import { useEffect, useRef } from "react";
 
+const HIDDEN = "a9vn_music_hidden";
+
+export function readHiddenPlayer() {
+  try {
+    return localStorage.getItem(HIDDEN) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function saveHiddenPlayer(hidden) {
+  try {
+    if (hidden) localStorage.setItem(HIDDEN, "1");
+    else localStorage.removeItem(HIDDEN);
+  } catch {
+    // The current tab can still hide the player.
+  }
+}
+
 const SESSION = "a9vn_music_session_v1";
 const POSITION = "a9vn_music_position_v1";
 
@@ -25,6 +44,7 @@ export function readMusicSession() {
 }
 
 export function clearMusicSession() {
+  saveHiddenPlayer(false);
   try {
     localStorage.removeItem(SESSION);
     localStorage.removeItem(POSITION);

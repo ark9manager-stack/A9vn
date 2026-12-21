@@ -48,14 +48,16 @@ function writeStoredMusicPageState(state) {
 // ── hook ──────────────────────────────────────────────────────────
 export function useMusicPage() {
   // ── data ──────────────────────────────────────────────────────
-  const { albums, loading: loadingAlbums, error: errorAlbums } = useAlbums();
+  const [retry, setRetry] = useState(0);
+  const retryLoad = () => setRetry((value) => value + 1);
+  const { albums, loading: loadingAlbums, error: errorAlbums } = useAlbums(retry);
 
   const [selectedAlbum, setSelectedAlbum] = useState(null);
   const {
     songs: rawSongs,
     loading: loadingSongs,
     error: errorSongs,
-  } = useMusic(selectedAlbum?.id);
+  } = useMusic(selectedAlbum?.id, retry);
   const { currentTrack, playQueue } = useMusicPlayer();
 
   const storedPageStateRef = useRef(readStoredMusicPageState());
@@ -173,19 +175,20 @@ export function useMusicPage() {
 
   // ── remote match (song name via API) ─────────────────────────
   const [remoteAlbumIds, setRemoteAlbumIds] = useState(null);
+  const [searchFailed, setSearchFailed] = useState(false);
   const [remoteSearching, setRemoteSearching] = useState(false);
   const remoteCacheRef = useRef(new Map());
   const abortRef = useRef(null);
 
   useEffect(() => {
+    setSearchFailed(false);
     if (!qNorm || qNorm.length < 2) {
       setRemoteAlbumIds(null);
       setRemoteSearching(false);
       return;
     }
 
-    const hasLocal = nameMatchedIds.size > 0 || aliasMatchedIds.size > 0;
-    if ((hasLocal && qNorm.length < 4) || qNorm.length < 4) {
+    if (qNorm.length < 4) {
       setRemoteAlbumIds(null);
       setRemoteSearching(false);
       return;
@@ -201,9 +204,10 @@ export function useMusicPage() {
     const controller = new AbortController();
     abortRef.current = controller;
 
+    setRemoteSearching(true);
+    setRemoteAlbumIds(null);
     const timer = setTimeout(async () => {
       try {
-        setRemoteSearching(true);
         const res = await fetch(
           `/api/search?q=${encodeURIComponent(searchTerm.trim())}`,
           {
@@ -222,9 +226,9 @@ export function useMusicPage() {
         remoteCacheRef.current.set(qNorm, set);
         setRemoteAlbumIds(set);
       } catch (e) {
-        if (e?.name !== "AbortError") setRemoteAlbumIds(new Set());
+        if (e?.name !== "AbortError" && !controller.signal.aborted) setSearchFailed(true);
       } finally {
-        setRemoteSearching(false);
+        if (!controller.signal.aborted) setRemoteSearching(false);
       }
     }, 220);
 
@@ -232,7 +236,13 @@ export function useMusicPage() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [qNorm, searchTerm, nameMatchedIds, aliasMatchedIds]);
+  }, [qNorm, searchTerm, retry]);
+
+  useEffect(() => {
+    if (!errorAlbums && !errorSongs && !searchFailed) return;
+    window.addEventListener("online", retryLoad);
+    return () => window.removeEventListener("online", retryLoad);
+  }, [errorAlbums, errorSongs, searchFailed]);
 
   // ── filtered albums (union of all match sources) ──────────────
   const filteredAlbums = useMemo(() => {
@@ -361,6 +371,8 @@ export function useMusicPage() {
     setSearchTerm,
     qNorm,
     remoteSearching,
+    searchFailed,
+    retryLoad,
 
     // albums
     currentAlbums,

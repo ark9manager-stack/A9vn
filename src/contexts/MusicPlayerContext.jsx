@@ -9,7 +9,7 @@ import { MusicPlayerContext } from "./MusicPlayerStore";
 import { makeMusicTrackId, sameMusicTrack } from "../utils/musicTrackIds";
 import { fetchWithRawGithub429Fallback } from "../utils/githubCdnFallback";
 
-import { readMusicSession, clearMusicSession, useMusicSession } from "../hooks/useMusicSession";
+import { readMusicSession, clearMusicSession, saveHiddenPlayer, useMusicSession } from "../hooks/useMusicSession";
 import { useMusicMediaSession } from "../hooks/useMusicMediaSession";
 
 const MUTED_KEY = "a9vn_music_muted";
@@ -136,6 +136,7 @@ export function MusicPlayerProvider({ children }) {
   const [selection, setSelection] = useState(0);
   const audioRef = useRef(null);
   const playRequestIdRef = useRef(0);
+  const queueRequest = useRef(null);
   const allQueueRef = useRef([]);
   const queueRef = useRef([]);
   const currentTrackAudioRef = useRef("");
@@ -208,20 +209,16 @@ export function MusicPlayerProvider({ children }) {
     }
   }, []);
 
-  useEffect(
-    () => () => {
-      for (const blobUrl of blobUrlCacheRef.current.values()) {
-        try {
-          URL.revokeObjectURL(blobUrl);
-        } catch {
-          // no-op
-        }
-      }
-      blobUrlCacheRef.current.clear();
-      blobUrlPromiseCacheRef.current.clear();
-    },
-    [],
-  );
+  const releaseAudioCache = useCallback(() => {
+    queueRequest.current?.abort();
+    for (const request of blobUrlPromiseCacheRef.current.values()) request.abort();
+    blobUrlPromiseCacheRef.current.clear();
+    for (const url of blobUrlCacheRef.current.values()) URL.revokeObjectURL(url);
+    blobUrlCacheRef.current.clear();
+    wavBlobFailedRef.current.clear();
+  }, []);
+
+  useEffect(() => releaseAudioCache, [releaseAudioCache]);
 
   const syncAudioSource = useCallback((audioUrl, options = {}) => {
     const audio = audioRef.current;
@@ -279,9 +276,13 @@ export function MusicPlayerProvider({ children }) {
     if (cached) return cached;
 
     const pending = blobUrlPromiseCacheRef.current.get(key);
-    if (pending) return pending;
+    if (pending) return pending.promise;
+
+    const controller = new AbortController();
+    const { signal } = controller;
 
     const promise = fetchWithRawGithub429Fallback(key, {
+      signal,
       cache: "force-cache",
       mode: "cors",
       credentials: "omit",
@@ -294,6 +295,7 @@ export function MusicPlayerProvider({ children }) {
         return response.blob();
       })
       .then((blob) => {
+        signal.throwIfAborted();
         const blobUrl = URL.createObjectURL(blob);
         // Keep only a small working set of large WAV files.
         const cache = blobUrlCacheRef.current;
@@ -304,15 +306,15 @@ export function MusicPlayerProvider({ children }) {
           cache.delete(url);
           URL.revokeObjectURL(value);
         }
-        blobUrlPromiseCacheRef.current.delete(key);
         return blobUrl;
       })
-      .catch((error) => {
-        blobUrlPromiseCacheRef.current.delete(key);
-        throw error;
+      .finally(() => {
+        if (blobUrlPromiseCacheRef.current.get(key)?.promise === promise) {
+          blobUrlPromiseCacheRef.current.delete(key);
+        }
       });
 
-    blobUrlPromiseCacheRef.current.set(key, promise);
+    blobUrlPromiseCacheRef.current.set(key, { promise, abort: () => controller.abort() });
     return promise;
   }, []);
 
@@ -367,7 +369,8 @@ export function MusicPlayerProvider({ children }) {
         }
 
         return true;
-      } catch {
+      } catch (error) {
+        if (error.name === "AbortError") return false;
         if (isProbablyWavUrl(sourceUrl)) wavBlobFailedRef.current.add(sourceUrl);
         return false;
       } finally {
@@ -395,13 +398,20 @@ export function MusicPlayerProvider({ children }) {
       playRequestIdRef.current += 1;
       audio.pause();
       audio.dataset.originalSrc = "";
+      // A skipped download can be large. Reuse only the upcoming source.
+      for (const [url, request] of blobUrlPromiseCacheRef.current) {
+        if (url === key) continue;
+        request.abort();
+        blobUrlPromiseCacheRef.current.delete(url);
+      }
       setBuffering(true);
       let objectUrl = null;
 
       if (isProbablyWavUrl(key) && !wavBlobFailedRef.current.has(key)) {
         try {
           objectUrl = await getBlobAudioUrl(key);
-        } catch {
+        } catch (error) {
+          if (error.name === "AbortError") return null;
           wavBlobFailedRef.current.add(key);
           objectUrl = null;
         }
@@ -449,6 +459,7 @@ export function MusicPlayerProvider({ children }) {
       );
       const selectedTrack = normalizedTracks[safeIndex];
 
+      saveHiddenPlayer(false);
       setSelection((value) => value + 1);
       setQueue(normalizedTracks);
       setCurrentAlbum(normalizedAlbum);
@@ -469,11 +480,14 @@ export function MusicPlayerProvider({ children }) {
   const loadAllQueue = useCallback(async () => {
     if (allQueueRef.current.length > 0) return allQueueRef.current;
 
+    queueRequest.current?.abort();
+    const controller = new AbortController();
+    queueRequest.current = controller;
     try {
       setAllQueueLoading(true);
       setAllQueueError(null);
 
-      const response = await fetch("/api/songs?scope=all");
+      const response = await fetch("/api/songs?scope=all", { signal: controller.signal });
       if (!response.ok) {
         throw new Error(`Fetch all songs failed: ${response.status}`);
       }
@@ -483,14 +497,16 @@ export function MusicPlayerProvider({ children }) {
         .filter((track) => track?.audio)
         .map((track, index) => normalizeTrack(track, index, null));
 
+      if (controller.signal.aborted) return [];
       allQueueRef.current = tracks;
       setAllQueue(tracks);
       return tracks;
     } catch (error) {
+      if (controller.signal.aborted) return [];
       setAllQueueError(error?.message ?? "Fetch all songs failed");
       return [];
     } finally {
-      setAllQueueLoading(false);
+      if (queueRequest.current === controller) setAllQueueLoading(false);
     }
   }, []);
 
@@ -635,9 +651,13 @@ export function MusicPlayerProvider({ children }) {
       return;
     }
 
+    if (playbackError) {
+      wavBlobFailedRef.current.delete(currentTrack.audio);
+      pendingSeekRef.current = currentTimeRef.current;
+    }
     isPlayingRef.current = true;
     setIsPlaying(true);
-  }, [currentTrack, isPlaying]);
+  }, [currentTrack, isPlaying, playbackError]);
 
   const seekToTime = useCallback(
     (time) => {
@@ -724,6 +744,8 @@ export function MusicPlayerProvider({ children }) {
 
   const closePlayer = useCallback(() => {
     clearMusicSession();
+    playRequestIdRef.current += 1;
+    currentTrackAudioRef.current = "";
     audioLoadRequestIdRef.current += 1;
     isPlayingRef.current = false;
     const audio = audioRef.current;
@@ -734,6 +756,13 @@ export function MusicPlayerProvider({ children }) {
       audio.load();
     }
 
+    releaseAudioCache();
+    setAllQueueLoading(false);
+    setAllQueueError(null);
+    setAllQueue([]);
+    allQueueRef.current = [];
+    setPlaybackError(false);
+    setBuffering(false);
     setQueue([]);
     setCurrentIndex(-1);
     setCurrentAlbum(null);
@@ -742,7 +771,7 @@ export function MusicPlayerProvider({ children }) {
     setCurrentTime(0);
     setDuration(0);
     pendingSeekRef.current = null;
-  }, []);
+  }, [releaseAudioCache]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -871,6 +900,17 @@ export function MusicPlayerProvider({ children }) {
     isPlayingRef.current = true;
     loadAudioSource(currentTrackAudio);
   }, [currentTrackAudio, isPlaying, loadAudioSource, syncAudioSource]);
+
+  useEffect(() => {
+    if (!playbackError || !currentTrackAudio || navigator.onLine) return;
+    const retry = () => {
+      if (currentTrackAudioRef.current === currentTrackAudio && !isPlayingRef.current) {
+        togglePlay();
+      }
+    };
+    window.addEventListener("online", retry, { once: true });
+    return () => window.removeEventListener("online", retry);
+  }, [currentTrackAudio, playbackError, togglePlay]);
 
   const isBuffering = isPlaying && (buffering || !duration);
   const nextAudio = queue.length > 1 ? queue[(currentIndex + 1) % queue.length]?.audio : null;

@@ -1,8 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useMatch } from "react-router-dom";
 import { useMusicPlayer } from "../contexts/useMusicPlayer";
 
 export function useMusicShortcuts({ expanded, view, setExpanded, setView }) {
+  const tabNavigation = useRef(false);
   const musicPage = Boolean(useMatch("/music/*"));
   const {
     currentTrack, currentTime, duration, volume, isMuted, toggleMute, togglePlay,
@@ -12,7 +13,9 @@ export function useMusicShortcuts({ expanded, view, setExpanded, setView }) {
   useEffect(() => {
     if (!musicPage || !currentTrack) return;
 
+    const resetFocus = () => { tabNavigation.current = false; };
     function onKeyDown(event) {
+      if (event.key === "Tab") tabNavigation.current = true;
       const target = event.target;
       if (
         event.defaultPrevented || event.isComposing || event.ctrlKey ||
@@ -24,7 +27,7 @@ export function useMusicShortcuts({ expanded, view, setExpanded, setView }) {
       const key = event.key.toLowerCase();
       if (event.shiftKey && !["arrowleft", "arrowright"].includes(key)) return;
       if (key === " " && target.closest("button, a, [role=button]") &&
-          (!target.closest("[data-music-player]") || target.matches(":focus-visible"))) return;
+          (!target.closest("[data-music-player]") || tabNavigation.current)) return;
       if (key.startsWith("arrow") && target.closest("[role=slider]")) return;
 
       let action;
@@ -55,7 +58,11 @@ export function useMusicShortcuts({ expanded, view, setExpanded, setView }) {
       action();
     }
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", resetFocus);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerdown", resetFocus);
+    };
   }, [
     musicPage, currentTrack, currentTime, duration, volume, isMuted, toggleMute,
     togglePlay, nextTrack, currentIndex, queue, selectTrack, cyclePlaybackMode, setVolume, seekToTime,
