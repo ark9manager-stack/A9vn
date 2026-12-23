@@ -626,7 +626,7 @@ export default function ProfileSection({ operator, charId, lang = "VN" }) {
     {
       id: "clinical_analysis_2",
       key: "clinical_analysis_2",
-      title: "Sàng lọc bệnh lý đặc biệt",
+      title: "Tầm soát bệnh lý đặc thù",
     },
     { id: "file_1", key: "file_1", title: "Tài liệu lưu trữ 1" },
     { id: "file_2", key: "file_2", title: "Tài liệu lưu trữ 2" },
@@ -703,7 +703,7 @@ export default function ProfileSection({ operator, charId, lang = "VN" }) {
 
       <TextPanel
         id="clinicalanalysis"
-        title="Biện luận lâm sàng"
+        title="Chẩn đoán lâm sàng"
         text={clinicalAnalysisText}
         isEnglishUI={isEnglishUI}
       />
